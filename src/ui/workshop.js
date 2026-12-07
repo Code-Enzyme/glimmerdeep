@@ -146,8 +146,8 @@ export function checkCavern(cavern, { maxStates = CHECK_STATES } = {}) {
 
 // The tools (and the Gloam encounter and shutter options) whose things appear in a level you have lit.
 // levels: every chapter, Night Garden and daily level. -> { tools: [ids in palette order], gloam, shutter }
-export function metInWorkshop(save, levels, unlockAll) {
-  if (unlockAll) return { tools: TOOLS.map((t) => t.id), gloam: true, shutter: true };
+export function metInWorkshop(save, levels, skipOrder) {
+  if (skipOrder) return { tools: TOOLS.map((t) => t.id), gloam: true, shutter: true };
   const lit = (save && save.levels) || {};
   let chars = '';
   let gloam = false;
@@ -164,10 +164,10 @@ export function metInWorkshop(save, levels, unlockAll) {
   return { tools, gloam, shutter };
 }
 
-// The Workshop opens once Mossmouth's last cavern (its Gloam encounter) is lit, or with Unlock all.
+// The Workshop opens once Mossmouth's last cavern (its Gloam encounter) is lit, or after the reviewer code (skipOrder, SPEC section 14).
 const MOSSMOUTH = CHAPTERS[0].levels;
-export function workshopOpen(save, unlockAll) {
-  return !!unlockAll || !!(save && save.levels && save.levels[MOSSMOUTH[MOSSMOUTH.length - 1].id]);
+export function workshopOpen(save, skipOrder) {
+  return !!skipOrder || !!(save && save.levels && save.levels[MOSSMOUTH[MOSSMOUTH.length - 1].id]);
 }
 
 function goodMap(map) {

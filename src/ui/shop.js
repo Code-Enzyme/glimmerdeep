@@ -17,8 +17,9 @@ export const FREE_HINT_MS = 10 * 60 * 1000;   // [PLACEHOLDER - PLAYTEST] one fr
 export const START_GLIMMER = 3;                // [PLACEHOLDER - PLAYTEST]
 const PAID_KEEP = 50;                          // jar tokens remembered, so a re-reported jar never pays twice
 
+// review: the reviewer code was used (SPEC section 14), which skips the level order. A purchase never sets it.
 export function freshShop() {
-  return { full: false, glimmer: START_GLIMMER, freeAt: 0, paid: [] };
+  return { full: false, glimmer: START_GLIMMER, freeAt: 0, paid: [], review: false };
 }
 
 // The shop part of a stored save, with anything unsound dropped. Junk Glimmer counts as none.
@@ -26,6 +27,7 @@ export function readShop(raw) {
   const shop = freshShop();
   if (!raw || typeof raw !== 'object') return shop;
   shop.full = raw.full === true;
+  shop.review = raw.review === true;
   if (raw.glimmer !== undefined) {
     shop.glimmer = typeof raw.glimmer === 'number' && Number.isFinite(raw.glimmer) ? Math.max(0, Math.floor(raw.glimmer)) : 0;
   }
@@ -39,6 +41,12 @@ export function readShop(raw) {
 
 export function chapterOpen(shop, chapterId) {
   return chapterId === FREE_CHAPTER || !!(shop && shop.full);
+}
+
+// Whether the level order is skipped (SPEC section 14): only after the reviewer code. Buying opens the chapters,
+// and their caverns still open one by one as the ones before are lit.
+export function skipsOrder(shop) {
+  return !!(shop && shop.review === true);
 }
 
 // What the next hint costs. -> { kind: 'free' | 'glimmer' | 'wait', glimmer, waitMs }
@@ -121,12 +129,14 @@ export function normalCode(text) {
   return String(text == null ? '' : text).toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-// Tries a typed code. Mutates `shop` only when it opens the Full Expedition.
+// Tries a typed code. Mutates `shop` only when the code is right: it opens the Full Expedition and skips the
+// level order (shop.review), so a reviewer reaches every paid cavern.
 // -> 'opened' | 'owned' (right code, already open) | 'wrong' | 'empty'
 export function redeemCode(shop, text, hash = REVIEW_HASH) {
   const code = normalCode(text);
   if (!code) return 'empty';
   if (sha256Hex(REVIEW_SALT + code) !== hash) return 'wrong';
+  shop.review = true;
   if (shop.full) return 'owned';
   shop.full = true;
   return 'opened';

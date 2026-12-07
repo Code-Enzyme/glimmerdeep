@@ -18,7 +18,7 @@ export function chapterMoss(save, levels) {
 }
 
 // -> { open, story, moss, need }: whether the garden's first puzzle opens, whether the story is done, and the
-// star moss there is and is needed. The purchase and the Unlock all setting are the caller's.
+// star moss there is and is needed. The purchase and the reviewer code are the caller's.
 export function gardenState(save, levels) {
   const story = !!save.levels[STORY_END];
   const moss = chapterMoss(save, levels);
@@ -33,11 +33,11 @@ export function gardenNote(state) {
 }
 
 // Whether a deep puzzle is open, the purchase aside (the caller checks it). The first opens with the garden;
-// after that a puzzle opens when it or the one before it is lit. Unlock all skips both.
-export function puzzleOpen(def, save, night, levels, unlockAll) {
+// after that a puzzle opens when it or the one before it is lit. skipOrder (the reviewer code, SPEC section 14) skips both.
+export function puzzleOpen(def, save, night, levels, skipOrder) {
   const i = night.indexOf(def);
   if (i < 0) return false;
-  if (unlockAll || save.levels[def.id]) return true;
+  if (skipOrder || save.levels[def.id]) return true;
   return i === 0 ? gardenState(save, levels).open : !!save.levels[night[i - 1].id];
 }
 

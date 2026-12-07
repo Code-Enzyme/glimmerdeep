@@ -36,13 +36,13 @@ test('lanterns: star moss counts the level records only, not the Daily Glimmer',
   assert.equal(starMoss({ levels: { 'N-1': { moves: 9, stars: 3 }, '1-1': { moves: 5, stars: 2 } } }), 5);
 });
 
-test('lanterns: a style unlocks at its star moss, and Unlock all never unlocks one', () => {
+test('lanterns: a style unlocks at its star moss, and the reviewer code never unlocks one', () => {
   const style = lanternById('mossglow');
   assert.equal(isUnlocked(lanternById('tallow'), { levels: {} }), true);
   assert.equal(isUnlocked(style, saveWith(new Array(10).fill(2))), false, '20 moss');
   assert.equal(isUnlocked(style, saveWith(new Array(10).fill(3))), true, '30 moss');
-  const unlockAll = { ...saveWith([1]), settings: { unlockAll: true } };
-  assert.equal(isUnlocked(style, unlockAll), false);
+  const reviewer = { ...saveWith([1]), shop: { full: true, review: true }, settings: { unlockAll: true } };
+  assert.equal(isUnlocked(style, reviewer), false);
 });
 
 test('lanterns: the chosen style is in use while unlocked, else Tallow', () => {

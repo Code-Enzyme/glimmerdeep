@@ -65,7 +65,7 @@ export function starMoss(save) {
   return moss;
 }
 
-// Unlocked while the star moss is at least the style's count. Unlock all never unlocks a style.
+// Unlocked while the star moss is at least the style's count. The reviewer code never unlocks a style.
 export function isUnlocked(style, save) {
   return !!style && starMoss(save) >= style.moss;
 }

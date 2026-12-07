@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PRODUCTS, CATALOG, FREE_HINT_MS, START_GLIMMER, freshShop, readShop, chapterOpen, hintCost, payHint,
-  hintLabel, settle, REVIEW_SALT, REVIEW_HASH, normalCode, redeemCode,
+  hintLabel, settle, REVIEW_SALT, REVIEW_HASH, normalCode, redeemCode, skipsOrder,
 } from '../src/ui/shop.js';
 import { sha256Hex } from '../src/ui/sha256.js';
 import { createHash } from 'node:crypto';
@@ -23,14 +23,15 @@ test('shop: the catalog has the Full Expedition and the Glimmer jar', () => {
 });
 
 test('shop: a fresh shop owns nothing, has the starting Glimmer and has never taken a free hint', () => {
-  assert.deepEqual(freshShop(), { full: false, glimmer: 3, freeAt: 0, paid: [] });
+  assert.deepEqual(freshShop(), { full: false, glimmer: 3, freeAt: 0, paid: [], review: false });
 });
 
 test('shop: readShop keeps what is sound and drops junk', () => {
   assert.deepEqual(readShop(undefined), freshShop());
   assert.deepEqual(readShop('nonsense'), freshShop());
-  assert.deepEqual(readShop({ full: true, glimmer: 7, freeAt: 123, paid: ['a', 'b'] }), { full: true, glimmer: 7, freeAt: 123, paid: ['a', 'b'] });
-  assert.deepEqual(readShop({ full: 'yes', glimmer: -4, freeAt: 'x', paid: [1, '', 'c', 'c'] }), { full: false, glimmer: 0, freeAt: 0, paid: ['c'] });
+  assert.deepEqual(readShop({ full: true, glimmer: 7, freeAt: 123, paid: ['a', 'b'], review: true }), { full: true, glimmer: 7, freeAt: 123, paid: ['a', 'b'], review: true });
+  assert.deepEqual(readShop({ full: 'yes', glimmer: -4, freeAt: 'x', paid: [1, '', 'c', 'c'], review: 'yes' }), { full: false, glimmer: 0, freeAt: 0, paid: ['c'], review: false });
+  assert.equal(readShop({ full: true, glimmer: 7 }).review, false, 'a save from before the reviewer code skips nothing');
   assert.equal(readShop({ glimmer: 2.7 }).glimmer, 2);
 });
 
@@ -40,6 +41,17 @@ test('shop: chapter 1 is free, later chapters need the Full Expedition', () => {
   for (const id of [2, 3, 4, 5, 6, 7]) assert.equal(chapterOpen(shop, id), false, `chapter ${id}`);
   shop.full = true;
   for (const id of [1, 2, 3, 4, 5, 6, 7]) assert.equal(chapterOpen(shop, id), true, `chapter ${id}`);
+});
+
+test('shop: buying opens the chapters but never skips the level order; only the reviewer code does (SPEC section 14)', () => {
+  const shop = freshShop();
+  assert.equal(skipsOrder(shop), false);
+  settle(shop, [bought('full_expedition', 'T1')]);
+  assert.equal(chapterOpen(shop, 2), true);
+  assert.equal(skipsOrder(shop), false, 'a bought chapter still opens cavern by cavern');
+  shop.review = true;
+  assert.equal(skipsOrder(shop), true);
+  for (const junk of [undefined, null, {}, { review: 'yes' }, { review: 1 }]) assert.equal(skipsOrder(junk), false, JSON.stringify(junk));
 });
 
 test('shop: the first hint is free, then Glimmer pays until ten minutes have passed', () => {
@@ -177,9 +189,22 @@ test('redeemCode: the right code opens the Full Expedition once; nothing else ch
   assert.deepEqual(shop, freshShop(), 'a wrong or empty code changes nothing');
   assert.equal(redeemCode(shop, 'test-code 2345', hash), 'opened');
   assert.equal(shop.full, true);
-  assert.deepEqual({ ...shop, full: false }, freshShop(), 'only the Full Expedition changes');
+  assert.equal(shop.review, true, 'the code also skips the level order, for the reviewer');
+  assert.equal(skipsOrder(shop), true);
+  assert.deepEqual({ ...shop, full: false, review: false }, freshShop(), 'only the Full Expedition and the review mark change');
   assert.equal(redeemCode(shop, 'TESTCODE2345', hash), 'owned');
   assert.equal(shop.full, true);
+});
+
+test('redeemCode: the right code after a purchase still skips the order ("owned")', () => {
+  const hash = sha256Hex(REVIEW_SALT + 'TESTCODE2345');
+  const shop = freshShop();
+  settle(shop, [bought('full_expedition', 'T1')]);
+  assert.equal(shop.review, false, 'a purchase never sets it');
+  assert.equal(redeemCode(shop, 'WRONGCODE', hash), 'wrong');
+  assert.equal(shop.review, false);
+  assert.equal(redeemCode(shop, 'TESTCODE2345', hash), 'owned');
+  assert.equal(shop.review, true);
 });
 
 test('redeemCode: what it opens is kept like a purchase', () => {
@@ -187,8 +212,10 @@ test('redeemCode: what it opens is kept like a purchase', () => {
   const shop = freshShop();
   redeemCode(shop, 'TESTCODE2345', hash);
   assert.equal(readShop(JSON.parse(JSON.stringify(shop))).full, true, 'it survives the save');
+  assert.equal(readShop(JSON.parse(JSON.stringify(shop))).review, true, 'so does skipping the order');
   settle(shop, []);
   assert.equal(shop.full, true, 'a Restore that finds no purchase never takes it away');
+  assert.equal(shop.review, true);
 });
 
 test('redeemCode: the real code is only a hash, and no short or obvious code opens it', () => {

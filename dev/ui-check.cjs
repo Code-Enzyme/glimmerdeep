@@ -555,8 +555,7 @@ async function main() {
       eq('workshop: its button is disabled', await w.page.locator('#workshop-open').getAttribute('aria-disabled'), 'true');
       await w.page.locator('#workshop-open').tap({ force: true });
       eq('workshop: a tap on it is refused', [await w.gd('screen'), await w.lastHeard()], ['map', 'blocked']);
-      await w.page.locator('#set-unlock').tap();
-      eq('workshop: Unlock all opens it', await w.page.locator('#workshop-open').getAttribute('aria-disabled'), null);
+      eq('workshop: no Unlock all switch opens it (SPEC section 14)', await w.page.locator('#set-unlock').count(), 0);
       await w.close();
     }
 
@@ -800,9 +799,11 @@ async function main() {
 
     // ---- everything met: the whole palette, turning, options, a full list, Android sizes
     const twelve = Array.from({ length: 12 }, (_, i) => ({ ...ws.newCavern(i * 80), par: null, check: null }));
-    const all = await studio({ tag: 'workshop-all', seed: { levels: {}, seen, critters: [], shop, workshop: twelve, settings: { tutorials: false, unlockAll: true } } });
+    // the reviewer code (SPEC section 14) skips the order: the Workshop opens and every tool shows with nothing lit
+    const all = await studio({ tag: 'workshop-all', seed: { levels: {}, seen, critters: [], shop: { ...shop, review: true }, workshop: twelve, settings: { tutorials: false } } });
     await all.open();
     await all.toMap();
+    eq('workshop: after the reviewer code it opens with nothing lit', await all.page.locator('#workshop-open').getAttribute('aria-disabled'), null);
     eq('workshop: the card counts your caverns', await all.txt('#workshop-tally'), '12 caverns');
     await all.page.locator('#workshop-open').tap();
     await all.screenIs('workshop');
@@ -816,7 +817,7 @@ async function main() {
     await all.shot('workshop-list');
     await all.page.locator('#caverns .cavern').nth(3).tap();
     await all.screenIs('editor');
-    eq('editor: Unlock all shows every tool', await all.page.locator('#editor-tools .paint-tool').evaluateAll((els) => els.map((e) => e.dataset.tool)), ws.TOOLS.map((t) => t.id));
+    eq('editor: after the reviewer code every tool shows', await all.page.locator('#editor-tools .paint-tool').evaluateAll((els) => els.map((e) => e.dataset.tool)), ws.TOOLS.map((t) => t.id));
     await all.tool('stumpcap');
     eq('editor: a turning tool says so', await all.txt('#editor-status'), 'Stumpcap: tap one again to turn it.');
     await all.tapTile(3, 1);
@@ -838,7 +839,7 @@ async function main() {
     await all.close();
 
     // ---- a small phone
-    const sm = await studio({ tag: 'workshop-small', viewport: { width: 360, height: 640 }, seed: { levels: {}, seen, critters: [], shop, workshop: twelve.slice(0, 2), settings: { tutorials: false, unlockAll: true } } });
+    const sm = await studio({ tag: 'workshop-small', viewport: { width: 360, height: 640 }, seed: { levels: {}, seen, critters: [], shop: { ...shop, review: true }, workshop: twelve.slice(0, 2), settings: { tutorials: false } } });
     await sm.open();
     await sm.toMap();
     await sm.page.locator('#workshop-open').tap();
@@ -1443,15 +1444,18 @@ async function main() {
     await h.page.locator('#back').tap();
     await h.page.locator('#set-contrast').tap();
     await h.page.locator('#set-sound').tap();
-    eq('contrast: toggles off again', (await h.gd('save')).settings, { sound: true, contrast: false, unlockAll: false, tutorials: true, textSize: 1, readable: false, motion: 'system', lantern: 'tallow',
+    eq('contrast: toggles off again', (await h.gd('save')).settings, { sound: true, contrast: false, tutorials: true, textSize: 1, readable: false, motion: 'system', lantern: 'tallow',
       arrows: false, hand: 'right', swipe: 'normal', talk: false, bramble: true });   // talk: SPEC section 28, bramble: 31
 
-    // Unlock all skips the level order, never the purchase (SPEC section 14)
-    const paidCount = LEVELS.filter((def) => !CHAPTERS.find((c) => c.id === 1).levels.includes(def)).length + NIGHT.length;
-    await h.page.locator('#set-unlock').tap();
-    eq('unlock all: only the Full Expedition\'s levels stay locked', await h.page.locator('.node.locked').count(), paidCount);
-    eq('unlock all: every free level is open', await h.page.locator('.chapter:not(.paid) .node.locked').count(), 0);
-    await h.page.locator('#set-unlock').tap();
+    // No setting skips the level order (SPEC section 14, decided 7 Dec 2026): the Unlock all switch is gone
+    eq('settings: there is no Unlock all switch', [await h.page.locator('#set-unlock').count(), await h.page.getByText('Unlock all').count()], [0, 0]);
+    {
+      const ch1 = CHAPTERS.find((c) => c.id === 1).levels;
+      const lit = (await h.gd('save')).levels;
+      const ahead = ch1.find((def, i) => i > 0 && !lit[def.id] && !lit[ch1[i - 1].id]);
+      eq('settings: a free cavern past the next one stays locked', await h.page.locator(`.node[data-level="${ahead.id}"]`).getAttribute('aria-label'),
+        `Level ${ahead.id}, locked. Solve the level before it first.`);
+    }
 
     await h.page.locator('#set-reset').tap();
     ok('reset: asks first, inside the page', await h.page.locator('#confirm').isVisible());
@@ -2257,7 +2261,7 @@ async function main() {
       // the Full Expedition
       await st.page.locator('#shop-full').tap();
       await st.page.waitForFunction(() => window.__gd.shop().full === true);
-      eq('store: the Full Expedition says thank you', await txt('#shop-note'), 'Thank you! Every chapter is open now.');
+      eq('store: the Full Expedition says thank you', await txt('#shop-note'), 'Thank you! New caverns open as you light the ones before.');
       eq('store: and shows as owned', [await txt('#shop-full'), await st.page.locator('#shop-full').getAttribute('aria-disabled')], ['Owned', 'true']);
       // SPEC section 16: a browser has no second copy, so the save is "on disk" at once, and every write counts
       eq('save: in a browser __gd.saved() answers true', await st.page.evaluate(() => window.__gd.saved()), true);
@@ -2273,9 +2277,9 @@ async function main() {
       eq('store: no chapter is marked as paid any more', [await st.page.locator('.chapter.paid').count(), await st.page.locator('.chapter-unlock').count()], [0, 0]);
       eq('store: later levels follow the usual order', await st.page.locator(`.node[data-level="${ch2first.id}"]`).getAttribute('aria-label'),
         `Level ${ch2first.id}, locked. Solve the level before it first.`);
-      await st.page.locator('#set-unlock').tap();
-      eq('store: bought, Unlock all opens everything', await st.page.locator('.node.locked').count(), 0);
-      await st.page.locator('#set-unlock').tap();
+      // buying opens no cavern by itself (SPEC section 14): every later cavern waits for the ones before it
+      eq('store: bought, no later cavern opens until the ones before are lit',
+        await st.page.locator('.node:not(.locked)').evaluateAll((els) => els.map((e) => e.dataset.level).filter((id) => !/^1-/.test(id))), []);
 
       // kept over a reload, and over Reset progress
       await st.page.reload();
@@ -2430,7 +2434,7 @@ async function main() {
       const np = await phone({
         tag: 'no-glimmer',
         seed: { levels: {}, seen: ['prologue'], shop: { full: false, glimmer: 0, freeAt: Date.now(), paid: [] },
-          settings: { sound: true, contrast: false, unlockAll: false, tutorials: false } },
+          settings: { sound: true, contrast: false, tutorials: false } },
       });
       const txt = async (sel) => ((await np.page.locator(sel).textContent()) || '').trim();
       await np.open();
@@ -2522,7 +2526,7 @@ async function main() {
       const seeded = (levels, full, tutorials) => ({
         levels, seen: STORY.map((p) => p.id),
         shop: { full, glimmer: 3, freeAt: 0, paid: [] },
-        settings: { sound: true, contrast: false, unlockAll: false, tutorials },
+        settings: { sound: true, contrast: false, tutorials },
       });
       const at = (ph) => async (sel) => ((await ph.page.locator(sel).textContent()) || '').trim();
       const note = (moss) => `Opens when the story is done and you have 100 star moss. You have ${moss}.`;
@@ -2870,13 +2874,8 @@ async function main() {
       await ln.shot('lanterns-level');
       await backToMap();
 
-      // Unlock all never unlocks a style
-      await ln.page.locator('#set-unlock').tap();
-      await ln.page.locator('#btn-lanterns').tap();
-      await sheetOpen();
-      eq('lanterns: Unlock all opens no style', (await labels())[3], 'Moonglass. Needs 100 star moss.');
-      await ln.page.keyboard.press('Escape');
-      await ln.page.locator('#set-unlock').tap();
+      // No switch opens a style either (the reviewer code never does: see codeChecks)
+      eq('lanterns: there is no Unlock all to open a style', await ln.page.locator('#set-unlock').count(), 0);
 
       // kept when the app starts again
       await ln.reopen();
@@ -3215,7 +3214,7 @@ async function main() {
     const CODE = 'TEST-CODE-2345';
     const hash = createHash('sha256').update('glimmerdeep review code:' + CODE.replace(/-/g, '')).digest('hex');
     // no Glimmer and a free hint taken just now, so Hint opens the Store over a level
-    const shop = { full: false, glimmer: 0, freeAt: Date.now(), paid: [] };
+    const shop = { full: false, glimmer: 0, freeAt: Date.now(), paid: [], review: false };
     const c = await phone({ tag: 'code', seed: { levels: {}, seen: STORY.map((pg) => pg.id), critters: [], shop, settings: { tutorials: false } } });
     const t = async (sel) => ((await c.page.locator(sel).textContent()) || '').trim();
     const panelIs = (name) => c.page.waitForFunction((n) => window.__gd.panel() === n, name);
@@ -3316,7 +3315,18 @@ async function main() {
     eq('code: no chapter is marked as paid any more', await c.page.locator('.chapter.paid').count(), 0);
     await c.reopen();
     await c.toMap();
-    eq('code: it is kept when the app starts again', (await c.gd('shop')).full, true);
+    eq('code: it is kept when the app starts again', [(await c.gd('shop')).full, (await c.gd('shop')).review], [true, true]);
+    // the reviewer reaches every paid cavern without playing up to it (SPEC section 14)
+    eq('code: every cavern is open for the reviewer, lit or not', await c.page.locator('.node.locked').count(), 0);
+    ok('code: the Night Garden is open too', (await c.page.locator('#garden .node').count()) > 0 && (await c.page.locator('#garden .node.locked').count()) === 0);
+    eq('code: and the Workshop', await c.page.locator('#workshop-open').getAttribute('aria-disabled'), null);
+    await c.page.locator('#btn-lanterns').tap();
+    await c.page.waitForFunction(() => window.__gd.panel() === 'lanterns');
+    {
+      const styles = await c.page.locator('#lantern-list .style').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      ok('code: but it opens no lantern style', styles.length > 1 && styles.slice(1).every((l) => / Needs \d+ star moss\.$/.test(l)), JSON.stringify(styles));
+    }
+    await c.page.keyboard.press('Escape');
     await c.page.locator('#set-reset').tap();
     await c.page.locator('#confirm-yes').tap();
     eq('code: Reset progress keeps it', (await c.gd('shop')).full, true);

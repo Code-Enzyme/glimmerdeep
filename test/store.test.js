@@ -23,9 +23,19 @@ test('store: a fresh save has no levels, no seen story pages and the default set
   assert.deepEqual(save.levels, {});
   assert.deepEqual(save.seen, []);
   assert.deepEqual(save.settings, {
-    sound: true, contrast: false, unlockAll: false, tutorials: true, textSize: 1, readable: false, motion: 'system', lantern: 'tallow',
+    sound: true, contrast: false, tutorials: true, textSize: 1, readable: false, motion: 'system', lantern: 'tallow',
     arrows: false, hand: 'right', swipe: 'normal', talk: false, bramble: true,
   });
+});
+
+test('store: there is no Unlock all setting, and a save that still has one drops it (SPEC section 14)', () => {
+  const data = withStorage();
+  data.set(SAVE_KEY, JSON.stringify({ levels: { '1-1': { moves: 5, stars: 3 } }, shop: { full: true }, settings: { unlockAll: true, sound: false } }));
+  const save = loadSave();
+  assert.equal('unlockAll' in save.settings, false);
+  assert.equal(save.settings.sound, false, 'the other settings still read');
+  assert.equal(save.shop.full, true);
+  assert.equal(save.shop.review, false, 'a bought save still plays in order');
 });
 
 test('store: Board talk round-trips, junk reads as off, and a reset keeps it (SPEC section 28)', () => {
@@ -126,7 +136,7 @@ test('store: reset progress clears levels and seen story pages, and keeps the se
 
 test('store: a fresh save has a fresh shop (SPEC section 14)', () => {
   withStorage();
-  assert.deepEqual(loadSave().shop, { full: false, glimmer: 3, freeAt: 0, paid: [] });
+  assert.deepEqual(loadSave().shop, { full: false, glimmer: 3, freeAt: 0, paid: [], review: false });
 });
 
 test('store: the shop round-trips through storage, and an old save without one gets a fresh shop', () => {
@@ -137,13 +147,13 @@ test('store: the shop round-trips through storage, and an old save without one g
   save.shop.freeAt = 1234;
   save.shop.paid.push('J1');
   assert.equal(writeSave(save), true);
-  assert.deepEqual(JSON.parse(data.get(SAVE_KEY)).shop, { full: true, glimmer: 12, freeAt: 1234, paid: ['J1'] });
-  assert.deepEqual(loadSave().shop, { full: true, glimmer: 12, freeAt: 1234, paid: ['J1'] });
+  assert.deepEqual(JSON.parse(data.get(SAVE_KEY)).shop, { full: true, glimmer: 12, freeAt: 1234, paid: ['J1'], review: false });
+  assert.deepEqual(loadSave().shop, { full: true, glimmer: 12, freeAt: 1234, paid: ['J1'], review: false });
 
   withStorage(JSON.stringify({ levels: {}, seen: [] }));
-  assert.deepEqual(loadSave().shop, { full: false, glimmer: 3, freeAt: 0, paid: [] });
-  withStorage(JSON.stringify({ levels: {}, shop: { full: 1, glimmer: 'lots' } }));
-  assert.deepEqual(loadSave().shop, { full: false, glimmer: 0, freeAt: 0, paid: [] });
+  assert.deepEqual(loadSave().shop, { full: false, glimmer: 3, freeAt: 0, paid: [], review: false });
+  withStorage(JSON.stringify({ levels: {}, shop: { full: 1, glimmer: 'lots', review: 'yes' } }));
+  assert.deepEqual(loadSave().shop, { full: false, glimmer: 0, freeAt: 0, paid: [], review: false });
 });
 
 test('store: reset progress keeps the purchases and the Glimmer', () => {

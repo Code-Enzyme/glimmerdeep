@@ -542,9 +542,11 @@ lives. Prices and amounts marked [PLACEHOLDER - PLAYTEST] are starting points, n
   Prices on screen come from the store in the player's own currency; the table's prices only show in the
   test store and while real prices load ("…" until then).
 - **Chapters:** chapter 1 is free. A level in any later chapter opens only with the Full Expedition, and
-  then by the usual order (section 29). The **Unlock all** setting skips the
-  level order, never the purchase. Developer links skip both: `?unlock=1` opens everything, and
-  `?level=<id>` (and the `loadLevel` check hook) opens any level.
+  then by the usual order (section 29): buying opens no level by itself, so a bought chapter's caverns
+  still open one by one as the player lights the ones before. No setting skips the order (decided 7 Dec
+  2026: the Unlock all switch is gone, and a save that still holds `settings.unlockAll` drops it). Only
+  the reviewer code below skips it, for Google's review. Developer links skip both: `?unlock=1` opens
+  everything, and `?level=<id>` (and the `loadLevel` check hook) opens any level.
 - **Hints:** a hint is **free** when no free hint was taken in the last 10 minutes [PLACEHOLDER - PLAYTEST]
   (so the first hint ever is free). Otherwise it spends one **Glimmer**. A new save starts with 3 Glimmer
   [PLACEHOLDER - PLAYTEST]. A hint is paid for when it is asked for, whatever it finds, and pays for all three of its steps
@@ -559,16 +561,19 @@ lives. Prices and amounts marked [PLACEHOLDER - PLAYTEST] are starting points, n
   `shop.full`; a Glimmer jar adds its Glimmer once per purchase token. Pending payments grant nothing until
   they clear. It returns what to confirm with the store: a one-time purchase is acknowledged (the store
   refunds it after three days otherwise); a jar is consumed, so it can be bought again.
-- **Save:** the save gains `shop: { full, glimmer, freeAt, paid }`: the Full Expedition, the Glimmer
-  left, when the last free hint was taken (ms since 1970, 0 for never), and the tokens of jars already paid
-  out (the last 50). Reset progress keeps `shop`: purchases are not progress.
+- **Save:** the save gains `shop: { full, glimmer, freeAt, paid, review }`: the Full Expedition, the
+  Glimmer left, when the last free hint was taken (ms since 1970, 0 for never), the tokens of jars already
+  paid out (the last 50), and whether the reviewer code was used (true only then). Reset progress keeps
+  `shop`: purchases are not progress.
 - **Store panel:** opens from the map's Store button, from a locked chapter (its Unlock button or any of
   its levels), from Hint when nothing is left, and from Next level on the last level of chapter 1 while
   chapter 2 is locked (after the chapter's story page, the first time). It offers the Full Expedition
   ("Chapters 2 to 7 and the Night Garden: 76 more caverns and the rest of Wren's story. One payment, no
   ads."; the Night Garden's part only while it has puzzles, section 20), the Glimmer jar
   (with the Glimmer left and when the next free hint comes), and Restore purchases. Owned products say
-  "Owned". Back, Escape or Close shuts it. A finished purchase plays `'solve'`.
+  "Owned". Back, Escape or Close shuts it. A finished purchase plays `'solve'`, and the panel says "Thank
+  you! New caverns open as you light the ones before." for the Full Expedition or "Thank you! 10 Glimmer
+  added." for a jar.
 - **The app shell:** release builds sell through Google Play Billing (`BillingPlugin` in the Android
   project, glue only: prices, buy, owned purchases, confirm, and late purchases as `purchases` events).
   Debug builds, browsers and every check use the **test store**: every purchase succeeds at once, free, and
@@ -582,6 +587,11 @@ lives. Prices and amounts marked [PLACEHOLDER - PLAYTEST] are starting points, n
   - `redeemCode(shop, text)` in `src/ui/shop.js` decides, with no DOM. Case, spaces and dashes in what is
     typed do not matter. The right code sets `shop.full`, as a purchase would, so Reset progress keeps it
     and Restore never takes it away.
+  - The right code also sets `shop.review`, so a reviewer reaches every paid cavern without playing up to
+    it: it skips the level order wherever the order applies, the chapters (section 29), the Night
+    Garden's order and star moss (section 20), and the Workshop's opening and its editor's tools (section
+    26). It never unlocks a lantern style (section 24). A purchase never sets it, and a right code typed
+    when the Full Expedition is already owned sets it too ("owned").
   - The right code closes the sheet. The Store then says "Code accepted. Every chapter is open now." and
     plays `'solve'`. Nothing typed says "Type the code first."; any other code says "That code does not
     open anything." and plays `'blocked'`. Neither changes the save.
@@ -766,8 +776,8 @@ points. There are **30 deep puzzles** (decided 20 Nov 2026).
 - **Opening:** the Night Garden is part of the Full Expedition. Its first puzzle opens once level `7-19`, the
   end of the story, is lit and the chapters have earned at least 100 star moss [PLACEHOLDER - PLAYTEST]
   between them; after that the usual order holds (a puzzle opens when it or the one before it is lit). The
-  **Unlock all** setting skips the order and the star moss, never the purchase; the developer links work as
-  for the chapters (section 14).
+  reviewer code (section 14) skips the order and the star moss; the developer links work as for the
+  chapters (section 14).
 - **Map:** the last section, after chapter 7: "Deep puzzles" over "The Night Garden", in the garden's own
   night blue, its puzzles as nodes on a trail like a chapter's. Before it opens, the section says what it
   waits for: "Opens when the story is done and you have 100 star moss. You have 64." (or "…star moss. You
@@ -914,8 +924,8 @@ the same tiles in every style.
   on lit tiles) and a short note of at most 100 characters that follows the story's text rules (section 13);
   `checkLanterns()` lists what is wrong.
 - **Star moss** here is every star moss in the save's level records: the chapters and the Night Garden, not
-  the Daily Glimmer. A style is **unlocked** while that count is at least its number. The **Unlock all**
-  setting never unlocks a style.
+  the Daily Glimmer. A style is **unlocked** while that count is at least its number. The reviewer code
+  (section 14) never unlocks a style.
 - **The choice** is saved as `settings.lantern`, a style id (anything else reads as `tallow`). The style
   **in use** is the chosen one while it is unlocked, else Tallow. Reset progress keeps the choice (it is a
   setting), but the star moss starts again, so Tallow is back until the moss is earned again.
@@ -958,7 +968,7 @@ cavern, so there is no server, no gallery and no typed text that anyone else eve
 made from two fixed word lists), which keeps it clear of moderation.
 
 - **Where:** a **Workshop** card on the map, after the Night Garden. It opens once Mossmouth's last cavern
-  (1-19) is lit, or with Unlock all; until then it says "Opens when Mossmouth is lit." It opens the Workshop
+  (1-19) is lit, or after the reviewer code (section 14); until then it says "Opens when Mossmouth is lit." It opens the Workshop
   screen: "Make your own caverns and share them with a code.", your caverns (at most 12, "3 of 12"), **New
   cavern** and **Play a code**. Each cavern row shows its picture (a square per tile, a dot per thing), its
   name, its size and its check: "Not checked", "Lights in 14 moves", "Can't be lit" or "Too big to check".
@@ -986,8 +996,8 @@ made from two fixed word lists), which keeps it clear of moderation.
 - **What you have met:** a tool shows once a lit chapter, Night Garden or daily level's map holds its
   character (Hush also counts `gloam` levels); the Gloam encounter option needs a lit `gloam` level and the
   shutter option a lit `shutter` level. Floor, Wall, Puddle, Glowbud, Wren and the planted lantern are
-  always there. Unlock all
-  shows everything.
+  always there. After the
+  reviewer code (section 14) everything shows.
 - **Check:** first the map's own problems, in plain words ("Put Wren in the cavern.", "Add a Glowbud.", "It
   starts lit already."); then the solver, up to 150,000 positions: "Lights in 14 moves. That is its par.",
   "Can't be lit: every way was tried." or "Too big to check: try fewer creatures or a smaller cavern." Any
@@ -1127,7 +1137,8 @@ open." The map keeps its one trail per chapter; what changes is how far ahead it
   yet lit, so a skipped one is where the marker waits. A locked cavern's label says what opens it: "Solve
   the level before it first." (chapter 1, a chapter's first cavern, and a chapter's second), "Solve one of
   the two levels before it first." (third) or "Solve one of the three levels before it first.".
-- The Full Expedition, the Night Garden's own order (section 20), Unlock all and `?unlock=1` are unchanged.
+- The Full Expedition, the Night Garden's own order (section 20), the reviewer code and `?unlock=1` are
+  unchanged.
 - `src/ui/paths.js` (no DOM): `AHEAD` (3), `levelOpen(def, chapters, records)` (the order alone, no
   purchase), `lockedWhy(def, chapters)` (the label's sentence) and `othersOpen(def, levels, isOpen,
   records)` (how many caverns other than `def` are open and not lit, for the stuck nudge).

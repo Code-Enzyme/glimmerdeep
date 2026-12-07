@@ -59,7 +59,7 @@ test('garden: its first puzzle opens with the garden; after that a puzzle opens 
   assert.equal(puzzleOpen(one, { levels: { 'N-1': { moves: 20, stars: 1 } } }, GARDEN3, LEVELS, false), true);
 });
 
-test('garden: Unlock all skips the order and the star moss', () => {
+test('garden: skipping the order (the reviewer code, SPEC section 14) skips the star moss too', () => {
   for (const def of GARDEN3) assert.equal(puzzleOpen(def, { levels: {} }, GARDEN3, LEVELS, true), true);
   assert.equal(puzzleOpen({ id: '1-1' }, { levels: {} }, GARDEN3, LEVELS, true), false, 'not a garden puzzle');
 });

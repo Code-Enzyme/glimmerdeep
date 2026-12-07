@@ -79,7 +79,7 @@ test('storyDue: a chapter page waits for the last level of its chapter', () => {
   assert.deepEqual(storyDue(saveWith(ch1.slice(0, -1), ['prologue']), CHAPTERS), []);
   assert.deepEqual(storyDue(saveWith([firstOf(2)], ['prologue']), CHAPTERS), []);
   assert.deepEqual(storyDue(saveWith(ch1, ['prologue']), CHAPTERS), ['ch1']);
-  // the last level alone is enough (Unlock all lets players skip ahead)
+  // the last level alone is enough (the reviewer code skips ahead, and old saves may have)
   assert.deepEqual(storyDue(saveWith([lastOf(3)], ['prologue']), CHAPTERS), ['ch3']);
 });
 

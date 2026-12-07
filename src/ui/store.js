@@ -22,7 +22,7 @@ const OLD_ENCOUNTER = /^(\d+)-11$/;
 const moved = (id) => id.replace(OLD_ENCOUNTER, '$1-19');
 
 const SETTING_DEFAULTS = {
-  sound: true, contrast: false, unlockAll: false, tutorials: true, ...COMFORT_DEFAULTS, lantern: DEFAULT_LANTERN, ...CONTROL_DEFAULTS, talk: false, bramble: true,
+  sound: true, contrast: false, tutorials: true, ...COMFORT_DEFAULTS, lantern: DEFAULT_LANTERN, ...CONTROL_DEFAULTS, talk: false, bramble: true,
 };
 
 function freshSave() {
@@ -30,10 +30,10 @@ function freshSave() {
 }
 
 // -> { levels: { [id]: { moves, stars } }, seen: [story page id], critters: [level id] (section 23),
-//      shop: { full, glimmer, freeAt, paid },
+//      shop: { full, glimmer, freeAt, paid, review },
 //      daily: { [YYYY-MM-DD]: { moves, stars } }, workshop: [cavern] (section 26), news: [note id] (section 30),
 //      notes: { [level id]: { visits, solves, undos, restarts, hints, seconds } } (section 33),
-//      settings: { sound, contrast, unlockAll, tutorials, textSize, readable, motion, lantern, arrows, hand, swipe, talk, bramble },
+//      settings: { sound, contrast, tutorials, textSize, readable, motion, lantern, arrows, hand, swipe, talk, bramble },
 //      layout (section 32), rev }
 export function loadSave() {
   let raw = null;

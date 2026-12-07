@@ -36,7 +36,7 @@ import {
 } from './ui/native.js';
 import {
   PRODUCTS, CATALOG, FREE_CHAPTER, chapterOpen, hintCost, payHint, hintLabel, minutesWord, settle,
-  REVIEW_HASH, redeemCode,
+  REVIEW_HASH, redeemCode, skipsOrder,
 } from './ui/shop.js';
 import { TitleArt } from './ui/title.js';
 import { Tutorial, resolvePoint, STUCK_AFTER } from './ui/tutorial.js';
@@ -198,11 +198,13 @@ function chapterLocked(chapter) {
   return !forceUnlock && !chapterOpen(save.shop, chapter.id);
 }
 
+// Buying opens a chapter, never its caverns: they still open by the order as the ones before are lit. Only the
+// reviewer code skips the order (SPEC section 14).
 function isUnlocked(def) {
   if (forceUnlock) return true;
-  if (chapterLocked(chapterOf(def))) return false;   // Unlock all skips the level order, never the purchase
-  if (NIGHT.includes(def)) return puzzleOpen(def, save, NIGHT, LEVELS, save.settings.unlockAll);
-  if (!LEVELS.includes(def) || save.settings.unlockAll) return true;
+  if (chapterLocked(chapterOf(def))) return false;
+  if (NIGHT.includes(def)) return puzzleOpen(def, save, NIGHT, LEVELS, skipsOrder(save.shop));
+  if (!LEVELS.includes(def) || skipsOrder(save.shop)) return true;
   return levelOpen(def, CHAPTERS, save.levels);   // open ahead (SPEC section 29)
 }
 
@@ -370,7 +372,7 @@ function drawMap() {
     label: levelTitle,
     why: (def) => lockedWhy(def, CHAPTERS),   // what opens a locked cavern (SPEC section 29)
     // what a closed section waits for: the garden before its first puzzle opens (SPEC section 20)
-    note: (chapter) => (chapter === GARDEN && !forceUnlock && !puzzleOpen(NIGHT[0], save, NIGHT, LEVELS, save.settings.unlockAll)
+    note: (chapter) => (chapter === GARDEN && !forceUnlock && !puzzleOpen(NIGHT[0], save, NIGHT, LEVELS, skipsOrder(save.shop))
       ? gardenNote(gardenState(save, LEVELS)) : ''),
     records: save.levels,
     isUnlocked,
@@ -1471,7 +1473,7 @@ function applyPurchases(purchases) {
 }
 
 function thanks(granted) {
-  if (granted.includes(PRODUCTS.full)) return 'Thank you! Every chapter is open now.';
+  if (granted.includes(PRODUCTS.full)) return 'Thank you! New caverns open as you light the ones before.';
   const jar = CATALOG.find((p) => p.id === PRODUCTS.jar);
   const n = granted.filter((id) => id === PRODUCTS.jar).length * jar.glimmer;
   return `Thank you! ${n} Glimmer added.`;
@@ -1546,7 +1548,7 @@ function useCode() {
     sfx('blocked');
     return;
   }
-  if (r === 'opened') writeSave(save);
+  writeSave(save);   // opened, or owned: either way the code now skips the level order (SPEC section 14)
   sfx('solve');
   if (screen === 'map') drawMap();
   if (session) refreshHud();
@@ -1668,7 +1670,6 @@ function syncSettings() {
   setIcon($('set-sound').querySelector('.ico'), s.sound ? 'sound' : 'mute');
   set('set-contrast', s.contrast);
   set('set-tutorials', s.tutorials);
-  set('set-unlock', s.unlockAll || forceUnlock);
   app.classList.toggle('hc', s.contrast);
   view.highContrast = s.contrast;
   setMuted(!s.sound);
@@ -1710,7 +1711,6 @@ function toggleSetting(name) {
   writeSave(save);
   syncSettings();
   play('ui');
-  if (name === 'unlockAll') drawMap();
 }
 
 // ---------------------------------------------------------------- input: board gestures
@@ -2095,7 +2095,6 @@ onClick($('tab-critters'), () => {
 onClick($('set-sound'), () => toggleSetting('sound'));
 onClick($('set-contrast'), () => toggleSetting('contrast'));
 onClick($('set-tutorials'), () => toggleSetting('tutorials'));
-onClick($('set-unlock'), () => toggleSetting('unlockAll'));
 onClick($('set-reset'), () => {
   play('ui');
   if (panel === 'confirm') closePanel();
@@ -2118,7 +2117,7 @@ onClick($('confirm-no'), () => {
 const TURNS = ['stumpcap', 'newt', 'beetle'];
 
 function workshopIsOpen() {
-  return forceUnlock || workshopOpen(save, save.settings.unlockAll);
+  return forceUnlock || workshopOpen(save, skipsOrder(save.shop));
 }
 
 // The tools and options met so far: in a lit chapter, Night Garden or daily level.
@@ -2128,7 +2127,7 @@ function metTools() {
     const def = dailyLevel(DAILY, day);
     if (def) lit[def.id] = save.daily[day];
   }
-  return metInWorkshop({ levels: lit }, [...LEVELS, ...NIGHT, ...DAILY], forceUnlock || save.settings.unlockAll);
+  return metInWorkshop({ levels: lit }, [...LEVELS, ...NIGHT, ...DAILY], forceUnlock || skipsOrder(save.shop));
 }
 
 function cavernNow() {
