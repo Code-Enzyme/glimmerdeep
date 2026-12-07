@@ -205,7 +205,7 @@ function isUnlocked(def) {
   if (chapterLocked(chapterOf(def))) return false;
   if (NIGHT.includes(def)) return puzzleOpen(def, save, NIGHT, LEVELS, skipsOrder(save.shop));
   if (!LEVELS.includes(def) || skipsOrder(save.shop)) return true;
-  return levelOpen(def, CHAPTERS, save.levels);   // open ahead (SPEC section 29)
+  return levelOpen(def, CHAPTERS, save.levels);   // one cavern at a time (SPEC section 29)
 }
 
 // The stuck nudge (SPEC section 12) points at the other open caverns when there are some (section 29).

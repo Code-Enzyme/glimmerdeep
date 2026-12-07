@@ -1120,28 +1120,31 @@ two tiles north')". The board is a picture, so a player who cannot see it well n
   `Speech` plugin (Android TextToSpeech, the phone's language, else English) and the browser's
   speechSynthesis elsewhere; with neither it does nothing.
 
-## 29. Open ahead: a stuck player has other caverns (decided 19 Nov 2026)
+## 29. One cavern at a time (decided 19 Nov 2026, changed 7 Dec 2026)
 
-The design doc: "from chapter 2 the map branches, so a stuck player always has two or three other caverns
-open." The map keeps its one trail per chapter; what changes is how far ahead it opens.
+The design doc asked for a branching map: "from chapter 2 the map branches, so a stuck player always has two
+or three other caverns open." From 19 Nov 2026 each chapter from 2 opened the three caverns after a lit one.
+On 7 Dec 2026 that changed: **every cavern waits for the one right before it**, bought or not, so the
+chapters are played in order. The map keeps its one trail per chapter.
 
-- **Chapter 1** (Mossmouth) keeps its order: a cavern opens when it is lit or the one before it is lit. It
-  teaches the game one idea at a time.
+- **Every chapter** keeps one order: a cavern opens when it is lit or when the cavern before it in its
+  chapter is lit.
 - **A chapter's first cavern** opens when it is lit or the last cavern of the chapter before (its Gloam
-  encounter) is lit, so the story page and the new creature's tutorial always come first. The very first
-  cavern is always open.
-- **From chapter 2, every other cavern** opens when it is lit or when any of the three caverns before it in
-  its chapter is lit. So a player who has lit 2-2 can play 2-3, 2-4 or 2-5: stuck on one, two others wait.
-  The Gloam encounter follows the same rule. Nothing is lost by skipping: a skipped cavern stays open.
-- **The map** shows the open caverns without a lock, as now; its marker stays on the first open cavern not
-  yet lit, so a skipped one is where the marker waits. A locked cavern's label says what opens it: "Solve
-  the level before it first." (chapter 1, a chapter's first cavern, and a chapter's second), "Solve one of
-  the two levels before it first." (third) or "Solve one of the three levels before it first.".
+  encounter) is lit (an empty chapter is skipped), so the story page and the new creature's tutorial always
+  come first. The very first cavern is always open.
+- **A save from before** keeps everything it lit: a cavern it skipped while caverns opened three ahead is
+  open because the one before it is lit, and the marker waits there.
+- **The map** shows the open caverns without a lock; its marker stays on the first open cavern not yet lit.
+  A locked cavern's label says "Solve the level before it first.".
+- **The stuck nudge** (section 12) still counts the other caverns that are open and not lit. That happens
+  now only when a lit cavern is played again or an old save skipped one; otherwise it is the plain nudge.
 - The Full Expedition, the Night Garden's own order (section 20), the reviewer code and `?unlock=1` are
   unchanged.
-- `src/ui/paths.js` (no DOM): `AHEAD` (3), `levelOpen(def, chapters, records)` (the order alone, no
-  purchase), `lockedWhy(def, chapters)` (the label's sentence) and `othersOpen(def, levels, isOpen,
-  records)` (how many caverns other than `def` are open and not lit, for the stuck nudge).
+- `src/ui/paths.js` (no DOM): `levelOpen(def, chapters, records)` (the order alone, no purchase),
+  `lockedWhy(def, chapters)` (the label's sentence) and `othersOpen(def, levels, isOpen, records)` (how many
+  caverns other than `def` are open and not lit, for the stuck nudge).
+- **What's new** (section 30) gains "One cavern at a time" and loses "More ways forward", which told of
+  the three ahead.
 
 ## 30. What's new: short notes after an update (decided 20 Nov 2026)
 
@@ -1150,7 +1153,8 @@ what changed without leaving the game, and a new player is not shown notes about
 
 - **The notes** (`src/ui/news.js`, no DOM): `NEWS`, newest first, each `{ id, title, text }`: a title of a few
   words and one or two short sentences, in the game's voice, with no gendered pronouns. A new note goes at the
-  top with a new id; old notes are never edited into new ones.
+  top with a new id; old notes are never edited into new ones. A note whose rule has since changed is taken
+  out (7 Dec 2026: `open-ahead`, section 29).
 - **Seen notes** are saved as `save.news`, a list of ids. A **new save starts with every note seen**, so a
   new player sees none. A save from before this section has none seen. Anything that is not a list of
   strings reads as none seen. Reset progress keeps it.

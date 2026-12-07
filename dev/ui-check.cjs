@@ -2536,9 +2536,9 @@ async function main() {
         for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0;
       });
 
-      // bought, the story done, but not enough star moss: chapter 1, then every third cavern of the others (open
-      // ahead, SPEC section 29), the encounters among them, at one star moss each. (With the chapters of 19,
-      // every cavern lit at one star moss is already 133.)
+      // bought, the story done, but not enough star moss: chapter 1, then every third cavern of the others (a save
+      // from before 7 Dec 2026, when caverns opened three ahead, SPEC section 29), the encounters among them, at
+      // one star moss each. (With the chapters of 19, every cavern lit at one star moss is already 133.)
       const skipped = Object.fromEntries(CHAPTERS.flatMap((c, k) => c.levels.filter((d, i) => k === 0 || i % 3 === 0))
         .map((d) => [d.id, { moves: d.par, stars: 1 }]));
       const few = Object.keys(skipped).length;
@@ -3101,7 +3101,7 @@ async function main() {
     await sm.close();
   }
 
-  // ------------------------------------------------------------------ open ahead (SPEC section 29)
+  // ------------------------------------------------------------------ one cavern at a time (SPEC section 29)
   async function pathsChecks() {
     console.log('paths');
     const seen = ['prologue', ...CHAPTERS.map((c) => 'ch' + c.id)];
@@ -3114,47 +3114,50 @@ async function main() {
     }));
     const openIds = (ph, defs) => ph.page.evaluate((ids) => ids.filter((id) => !document.querySelector(`.node[data-level="${id}"]`).classList.contains('locked')), defs.map((d) => d.id));
 
-    // chapter 1 lit and 2-1, 2-2: 2-3, 2-4 and 2-5 are open, 2-6 not
+    // chapter 1 lit and 2-1, 2-2: only 2-3 is open after them (changed 7 Dec 2026: no more three ahead)
     const p = await phone({ tag: 'paths', seed: { levels: rec([...ch1, ch2[0], ch2[1]]), seen, critters: [], shop, settings: { tutorials: true } } });
     await p.open();
     await p.toMap();
-    eq('paths: from chapter 2, the three caverns after a lit one are open', await openIds(p, ch2), ch2.slice(0, 5).map((d) => d.id));
+    eq('paths: from chapter 2 too, only the cavern after a lit one is open', await openIds(p, ch2), ch2.slice(0, 3).map((d) => d.id));
     eq('paths: the marker is on the first open cavern not lit', (await nodeState(p, ch2[2])).next, true);
-    eq('paths: a locked cavern says what opens it', (await nodeState(p, ch2[5])).label,
-      `Level ${ch2[5].id}, locked. Solve one of the three levels before it first.`);
-    await p.page.locator(`.node[data-level="${ch2[4].id}"]`).scrollIntoViewIfNeeded();
+    eq('paths: a locked cavern says what opens it', [(await nodeState(p, ch2[3])).label, (await nodeState(p, ch2[5])).label],
+      [`Level ${ch2[3].id}, locked. Solve the level before it first.`, `Level ${ch2[5].id}, locked. Solve the level before it first.`]);
+    await p.page.locator(`.node[data-level="${ch2[2].id}"]`).scrollIntoViewIfNeeded();
     await p.shot('paths-map');
-    // a tap on the third open one plays it
-    await p.page.locator(`.node[data-level="${ch2[4].id}"]`).tap();
-    await p.page.waitForFunction(() => window.__gd.screen() === 'level');
-    eq('paths: a cavern two ahead plays', (await p.gd('state')) && (await p.page.locator('#level-id').textContent()).includes(ch2[4].id), true);
-    // stuck there: the nudge names the two other open caverns
-    if ((await p.gd('panel')) === 'card') await p.page.keyboard.press('Escape');
-    const s0 = engine.parseLevel(ch2[4]);
-    const pair = ['E', 'W', 'N', 'S'].map((d) => [d, { E: 'W', W: 'E', N: 'S', S: 'N' }[d]]).find(([a, b]) => {
-      const one = engine.step(s0, a);
-      return one && !one.solved && engine.step(one, b);
-    });
-    if (pair) {
-      for (let k = 0; k < ch2[4].par + 6; k++) {
-        await p.gd('act', pair[k % 2]);
-      }
-      await p.idle();
-      eq('paths: the stuck nudge points at the other open caverns', ((await p.page.locator('#status').textContent()) || '').trim(),
-        'Stuck? Hint helps a step at a time, and two other caverns are open on the map.');
-      await p.shot('paths-stuck');
-    } else {
-      ok(`paths: ${ch2[4].id} has a step and its way back from the start`, false);
-    }
+    // a tap on a locked cavern plays nothing
+    await p.page.locator(`.node[data-level="${ch2[3].id}"]`).tap({ force: true });
+    eq('paths: a locked cavern stays shut', await p.gd('screen'), 'map');
     await p.close();
 
-    // 2-3 skipped: 2-4 and 2-5 lit, 2-3 stays open and the marker waits there; the window moves on to 2-8
-    const q = await phone({ tag: 'paths-skip', seed: { levels: rec([...ch1, ch2[0], ch2[1], ch2[3], ch2[4]]), seen, critters: [], shop, settings: { tutorials: false } } });
+    // a save from the open-ahead days skipped 2-3 and lit 2-4 and 2-5: 2-3 is open and the marker waits there,
+    // and 2-6 (after 2-5) is the furthest open
+    const q = await phone({ tag: 'paths-skip', seed: { levels: rec([...ch1, ch2[0], ch2[1], ch2[3], ch2[4]]), seen, critters: [], shop, settings: { tutorials: true } } });
     await q.open();
     await q.toMap();
-    eq('paths: a skipped cavern stays open, and the window moves on', await openIds(q, ch2), ch2.slice(0, 8).map((d) => d.id));
+    eq('paths: an old save keeps its skipped cavern open, and nothing past the next', await openIds(q, ch2), ch2.slice(0, 6).map((d) => d.id));
     eq('paths: the marker waits on the skipped one', [(await nodeState(q, ch2[2])).next, (await nodeState(q, ch2[5])).next], [true, false]);
     eq('paths: the next chapter still waits for this one\'s last cavern', (await nodeState(q, CHAPTERS[2].levels[0])).locked, true);
+    // stuck in the skipped cavern: the nudge names the one other open cavern waiting (2-6)
+    if ((await q.gd('panel')) !== null) await q.page.keyboard.press('Escape');
+    await q.page.locator(`.node[data-level="${ch2[2].id}"]`).tap();
+    await q.page.waitForFunction(() => window.__gd.screen() === 'level');
+    if ((await q.gd('panel')) === 'card') await q.page.keyboard.press('Escape');
+    const s2 = engine.parseLevel(ch2[2]);
+    const back = ['E', 'W', 'N', 'S'].map((d) => [d, { E: 'W', W: 'E', N: 'S', S: 'N' }[d]]).find(([a, b]) => {
+      const one = engine.step(s2, a);
+      return one && !one.solved && engine.step(one, b);
+    });
+    if (back) {
+      for (let k = 0; k < ch2[2].par + 6; k++) {
+        await q.gd('act', back[k % 2]);
+      }
+      await q.idle();
+      eq('paths: stuck in an old save\'s skipped cavern, the nudge points at the one other open cavern', ((await q.page.locator('#status').textContent()) || '').trim(),
+        'Stuck? Hint helps a step at a time, and one other cavern is open on the map.');
+      await q.shot('paths-stuck');
+    } else {
+      ok(`paths: ${ch2[2].id} has a step and its way back from the start`, false);
+    }
     await q.close();
 
     // chapter 1 keeps its order

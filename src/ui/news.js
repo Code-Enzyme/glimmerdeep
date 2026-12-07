@@ -3,6 +3,11 @@
 
 export const NEWS = [
   {
+    id: 'one-at-a-time',
+    title: 'One cavern at a time',
+    text: 'In every chapter, each cavern now opens once the one before it is lit. Everything you have lit stays lit.',
+  },
+  {
     id: 'about-notes',
     title: 'About and tester notes',
     text: 'About, under Play, shows the version and what each cavern took you. Copy your tester notes into your feedback; nothing is sent.',
@@ -26,11 +31,6 @@ export const NEWS = [
     id: 'bramble',
     title: 'Bramble flies along',
     text: "Once 1-1 is lit, Wren's moth flutters by the lantern, cheers you on and flies to each hint. Comfort can keep Bramble home.",
-  },
-  {
-    id: 'open-ahead',
-    title: 'More ways forward',
-    text: 'From chapter 2, every lit cavern opens the three after it, so a stuck cavern can wait while you try another.',
   },
   {
     id: 'board-talk',
