@@ -60,6 +60,12 @@ test('one at a time: every locked cavern says the same thing', () => {
   }
 });
 
+test('one at a time: with the Full Expedition, the first cavern of every chapter is open, and only the first', () => {
+  const owned = (records) => levels.filter((d) => levelOpen(d, chapters, records, true)).map((d) => d.id);
+  assert.deepEqual(owned({}), ['1-1', '2-1', '4-1']);
+  assert.deepEqual(owned(lit('2-1')), ['1-1', '2-1', '2-2', '4-1'], 'inside a chapter the order holds');
+});
+
 test('one at a time: how many other caverns are open and not lit, for the stuck nudge', () => {
   const ch1 = ['1-1', '1-2', '1-3', '1-4'];
   const records = lit(...ch1, '2-1', '2-2');

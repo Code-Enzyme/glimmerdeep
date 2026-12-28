@@ -36,7 +36,7 @@ import {
 } from './ui/native.js';
 import {
   PRODUCTS, CATALOG, FREE_CHAPTER, chapterOpen, hintCost, payHint, hintLabel, minutesWord, settle,
-  REVIEW_HASH, redeemCode, skipsOrder,
+  REVIEW_HASH, redeemCode, skipsOrder, storyOffer, offerButton, fullThanks,
 } from './ui/shop.js';
 import { TitleArt } from './ui/title.js';
 import { Tutorial, resolvePoint, STUCK_AFTER } from './ui/tutorial.js';
@@ -165,6 +165,7 @@ let prices = {};
 let buying = false;
 let shopNote = '';
 let shopWhy = '';
+let shopChapter = null;   // the chapter the store was opened for (not the Night Garden), or null
 
 const titleArt = new TitleArt($('title-art'), $('title-stage'));
 
@@ -198,21 +199,21 @@ function chapterLocked(chapter) {
   return !forceUnlock && !chapterOpen(save.shop, chapter.id);
 }
 
-// Buying opens a chapter, never its caverns: they still open by the order as the ones before are lit. Only the
+// Buying opens each chapter's first cavern; the rest still open by the order as the ones before are lit. Only the
 // reviewer code skips the order (SPEC section 14).
 function isUnlocked(def) {
   if (forceUnlock) return true;
   if (chapterLocked(chapterOf(def))) return false;
   if (NIGHT.includes(def)) return puzzleOpen(def, save, NIGHT, LEVELS, skipsOrder(save.shop));
   if (!LEVELS.includes(def) || skipsOrder(save.shop)) return true;
-  return levelOpen(def, CHAPTERS, save.levels);   // one cavern at a time (SPEC section 29)
+  return levelOpen(def, CHAPTERS, save.levels, save.shop.full);   // one cavern at a time (SPEC section 29)
 }
 
 // The stuck nudge (SPEC section 12) points at the other open caverns when there are some (section 29).
 function stuckText() {
   const n = current.adhoc || current.day ? 0 : othersOpen(current.def, LEVELS, isUnlocked, save.levels);
   if (!n) return STUCK_TEXT;
-  const count = n === 1 ? 'one other cavern is' : `${['two', 'three', 'four', 'five'][n - 2] || n} other caverns are`;
+  const count = n === 1 ? 'one other cavern is' : `${['two', 'three', 'four', 'five', 'six', 'seven'][n - 2] || n} other caverns are`;
   return `Stuck? Hint helps a step at a time, and ${count} open on the map.`;
 }
 
@@ -1420,6 +1421,7 @@ function openShop(reason, chapter) {
   cancelWalk();
   queue.length = 0;
   shopNote = '';
+  shopChapter = reason === 'chapter' && chapter && chapter !== GARDEN ? chapter : null;
   if (reason === 'chapter' && chapter === GARDEN) shopWhy = 'The Night Garden is part of the Full Expedition.';
   else if (reason === 'chapter' && chapter) shopWhy = `Chapter ${chapter.id}, ${chapter.name}, is part of the Full Expedition.`;
   else if (reason === 'archive') shopWhy = 'The Daily Glimmer archive is part of the Full Expedition.';
@@ -1429,23 +1431,43 @@ function openShop(reason, chapter) {
   openPanel('shop');
 }
 
+// The free chapter is lit once its last cavern is, which is also when its story page shows.
+function freeChapterLit() {
+  const free = CHAPTERS.find((c) => c.id === FREE_CHAPTER);
+  return !!save.levels[free.levels[free.levels.length - 1].id];
+}
+
 function renderShop() {
+  const offer = storyOffer({
+    chapter: shopChapter,
+    freeLit: freeChapterLit(),
+    creatures: CHAPTERS.filter((c) => c.id !== FREE_CHAPTER && c.species).length,
+    caverns: NEXT_PAID,
+  });
+  $('shop').classList.toggle('story-offer', !!offer);
+  $('shop-title').textContent = offer ? offer.title : 'Store';
+  $('shop-jar-offer').hidden = !!offer;
+  const close = $('shop-close');
+  close.textContent = offer && !save.shop.full ? 'Not now' : 'Close';
+  close.setAttribute('aria-label', offer && !save.shop.full ? 'Not now, close the store' : 'Close the store');
   const why = $('shop-why');
-  why.textContent = shopWhy;
-  why.hidden = !shopWhy;
+  why.textContent = offer ? offer.why : shopWhy;
+  why.hidden = !why.textContent;
   const later = CHAPTERS.filter((c) => c.id !== FREE_CHAPTER);
   const span = (later.length ? `Chapters ${later[0].id} to ${later[later.length - 1].id}` : 'Every chapter')
     + (NIGHT.length ? ' and the Night Garden' : '');
-  $('shop-full-text').textContent = `${span}: ${NEXT_PAID} more caverns and the rest of Wren's story. One payment, no ads.`;
+  $('shop-full-text').textContent = offer ? offer.text : `${span}: ${NEXT_PAID} more caverns and the rest of Wren's story. One payment, no ads.`;
   const cost = hintCost(save.shop, Date.now());
   const jar = CATALOG.find((p) => p.id === PRODUCTS.jar);
   $('shop-jar-text').textContent = `${jar.glimmer} instant hints. You have ${save.shop.glimmer} Glimmer, and `
     + (cost.kind === 'free' ? 'a free hint is ready now.' : `the next free hint comes in ${minutesWord(cost.waitMs)}.`);
   const full = $('shop-full');
   const owned = !!save.shop.full;
-  full.textContent = owned ? 'Owned' : (prices[PRODUCTS.full] || '…');
-  full.setAttribute('aria-label', owned ? 'Full Expedition owned' : `Buy the Full Expedition, ${prices[PRODUCTS.full] || 'price loading'}`);
-  setDisabled(full, owned || !store || buying);
+  const enter = owned && shopChapter;   // just bought for this chapter: the button goes there
+  full.textContent = enter ? `Enter chapter ${shopChapter.id}` : owned ? 'Owned'
+    : offer ? offerButton(prices[PRODUCTS.full]) : (prices[PRODUCTS.full] || '…');
+  full.setAttribute('aria-label', enter ? `Enter chapter ${shopChapter.id}, ${shopChapter.name}` : owned ? 'Full Expedition owned' : `Buy the Full Expedition, ${prices[PRODUCTS.full] || 'price loading'}`);
+  setDisabled(full, enter ? buying : owned || !store || buying);
   const buyJar = $('shop-jar');
   buyJar.textContent = prices[PRODUCTS.jar] || '…';
   buyJar.setAttribute('aria-label', `Buy a Glimmer jar, ${prices[PRODUCTS.jar] || 'price loading'}`);
@@ -1473,7 +1495,7 @@ function applyPurchases(purchases) {
 }
 
 function thanks(granted) {
-  if (granted.includes(PRODUCTS.full)) return 'Thank you! New caverns open as you light the ones before.';
+  if (granted.includes(PRODUCTS.full)) return fullThanks(shopChapter, freeChapterLit());
   const jar = CATALOG.find((p) => p.id === PRODUCTS.jar);
   const n = granted.filter((id) => id === PRODUCTS.jar).length * jar.glimmer;
   return `Thank you! ${n} Glimmer added.`;
@@ -2010,7 +2032,15 @@ onClick($('btn-shop'), () => {
   openShop();
 });
 onClick($('shop-full'), () => {
-  if (!isDisabled($('shop-full'))) buy(PRODUCTS.full);
+  if (isDisabled($('shop-full'))) return;
+  if (!save.shop.full) {
+    buy(PRODUCTS.full);
+    return;
+  }
+  play('ui');
+  const def = shopChapter.levels[0];
+  closePanel();
+  openLevel(def);
 });
 onClick($('shop-jar'), () => {
   if (!isDisabled($('shop-jar'))) buy(PRODUCTS.jar);

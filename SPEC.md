@@ -542,7 +542,8 @@ lives. Prices and amounts marked [PLACEHOLDER - PLAYTEST] are starting points, n
   Prices on screen come from the store in the player's own currency; the table's prices only show in the
   test store and while real prices load ("…" until then).
 - **Chapters:** chapter 1 is free. A level in any later chapter opens only with the Full Expedition, and
-  then by the usual order (section 29): buying opens no level by itself, so a bought chapter's caverns
+  then by the usual order (section 29): buying opens the first cavern of every chapter at once (decided 28
+  Dec 2026, so a player who buys early has something new to play), and the rest of a chapter's caverns
   still open one by one as the player lights the ones before. No setting skips the order (decided 7 Dec
   2026: the Unlock all switch is gone, and a save that still holds `settings.unlockAll` drops it). Only
   the reviewer code below skips it, for Google's review. Developer links skip both: `?unlock=1` opens
@@ -568,12 +569,22 @@ lives. Prices and amounts marked [PLACEHOLDER - PLAYTEST] are starting points, n
 - **Store panel:** opens from the map's Store button, from a locked chapter (its Unlock button or any of
   its levels), from Hint when nothing is left, and from Next level on the last level of chapter 1 while
   chapter 2 is locked (after the chapter's story page, the first time). It offers the Full Expedition
-  ("Chapters 2 to 7 and the Night Garden: 76 more caverns and the rest of Wren's story. One payment, no
+  ("Chapters 2 to 7 and the Night Garden: 144 more caverns and the rest of Wren's story. One payment, no
   ads."; the Night Garden's part only while it has puzzles, section 20), the Glimmer jar
   (with the Glimmer left and when the next free hint comes), and Restore purchases. Owned products say
   "Owned". Back, Escape or Close shuts it. A finished purchase plays `'solve'`, and the panel says "Thank
-  you! New caverns open as you light the ones before." for the Full Expedition or "Thank you! 10 Glimmer
+  you! The first cavern of every chapter is open now." for the Full Expedition or "Thank you! 10 Glimmer
   added." for a jar.
+- **Opened for a chapter** (its Unlock button, one of its levels, or Next after chapter 1): once the Full
+  Expedition is bought there, the note names the chapter ("Thank you! Stumpwood is open, and so is the first
+  cavern of every chapter.") and the Owned button becomes "Enter chapter 3", which opens its first cavern.
+- **The offer after chapter 1** (decided 28 Dec 2026): opened for chapter 2 with chapter 1's last cavern lit,
+  the store carries the story on. Its title is "Follow the Gloam deeper"; its reason line, "You lit all of
+  Mossmouth. Next: the Shellwhelk, which creeps away from your light."; the offer, "6 new creatures, 144 more
+  caverns and the end of Wren's story. Pay once, keep it. No ads." (counted from the game); its button,
+  "Continue the expedition · $4.99"; and Close reads "Not now". The Glimmer jar is left out. Bought, the note
+  is "Thank you! Whelk Grottos is open." and the button "Enter chapter 2". Every other way in shows the plain
+  store. The words come from `storyOffer`, `offerButton` and `fullThanks` in `src/ui/shop.js`.
 - **The app shell:** release builds sell through Google Play Billing (`BillingPlugin` in the Android
   project, glue only: prices, buy, owned purchases, confirm, and late purchases as `purchases` events).
   Debug builds, browsers and every check use the **test store**: every purchase succeeds at once, free, and
@@ -1120,27 +1131,29 @@ two tiles north')". The board is a picture, so a player who cannot see it well n
   `Speech` plugin (Android TextToSpeech, the phone's language, else English) and the browser's
   speechSynthesis elsewhere; with neither it does nothing.
 
-## 29. One cavern at a time (decided 19 Nov 2026, changed 7 Dec 2026)
+## 29. One cavern at a time (decided 19 Nov 2026, changed 7 and 28 Dec 2026)
 
 The design doc asked for a branching map: "from chapter 2 the map branches, so a stuck player always has two
 or three other caverns open." From 19 Nov 2026 each chapter from 2 opened the three caverns after a lit one.
-On 7 Dec 2026 that changed: **every cavern waits for the one right before it**, bought or not, so the
-chapters are played in order. The map keeps its one trail per chapter.
+On 7 Dec 2026 that changed: **every cavern waits for the one right before it**, so a chapter is played in
+order. From 28 Dec 2026 the Full Expedition opens **the first cavern of every chapter**. The map keeps its one trail per chapter.
 
 - **Every chapter** keeps one order: a cavern opens when it is lit or when the cavern before it in its
   chapter is lit.
 - **A chapter's first cavern** opens when it is lit or the last cavern of the chapter before (its Gloam
   encounter) is lit (an empty chapter is skipped), so the story page and the new creature's tutorial always
-  come first. The very first cavern is always open.
+  come first. The very first cavern is always open. With the Full Expedition every chapter's first cavern is
+  open at once; its tutorial introduces the chapter's creature. The Night Garden keeps its own order.
 - **A save from before** keeps everything it lit: a cavern it skipped while caverns opened three ahead is
   open because the one before it is lit, and the marker waits there.
 - **The map** shows the open caverns without a lock; its marker stays on the first open cavern not yet lit.
   A locked cavern's label says "Solve the level before it first.".
 - **The stuck nudge** (section 12) still counts the other caverns that are open and not lit. That happens
-  now only when a lit cavern is played again or an old save skipped one; otherwise it is the plain nudge.
-- The Full Expedition, the Night Garden's own order (section 20), the reviewer code and `?unlock=1` are
+  with the Full Expedition (the other chapters' first caverns), when a lit cavern is played again, or when an
+  old save skipped one; otherwise it is the plain nudge.
+- The Night Garden's own order (section 20), the reviewer code and `?unlock=1` are
   unchanged.
-- `src/ui/paths.js` (no DOM): `levelOpen(def, chapters, records)` (the order alone, no purchase),
+- `src/ui/paths.js` (no DOM): `levelOpen(def, chapters, records, owned)` (the order; `owned` is the Full Expedition),
   `lockedWhy(def, chapters)` (the label's sentence) and `othersOpen(def, levels, isOpen, records)` (how many
   caverns other than `def` are open and not lit, for the stuck nudge).
 - **What's new** (section 30) gains "One cavern at a time" and loses "More ways forward", which told of

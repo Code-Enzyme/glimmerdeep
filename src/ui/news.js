@@ -3,6 +3,11 @@
 
 export const NEWS = [
   {
+    id: 'first-caverns',
+    title: 'A way into every chapter',
+    text: 'With the Full Expedition, the first cavern of every chapter is open from the start. The rest open one by one.',
+  },
+  {
     id: 'one-at-a-time',
     title: 'One cavern at a time',
     text: 'In every chapter, each cavern now opens once the one before it is lit. Everything you have lit stays lit.',

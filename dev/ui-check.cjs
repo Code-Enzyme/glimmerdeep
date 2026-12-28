@@ -2121,7 +2121,16 @@ async function main() {
     await s.page.locator('#story-next').tap();
     // chapter 2 is part of the Full Expedition: Continue goes to the map with the store open (SPEC section 14)
     eq('story: Continue opens the store when the next chapter is locked', [await s.gd('screen'), await s.gd('panel')], ['map', 'shop']);
-    eq('story: the store says why', await text('#shop-why'), `Chapter 2, ${chapter(2).name}, is part of the Full Expedition.`);
+    eq('story: the store carries the story on', [await text('#shop-title'), await text('#shop-why'), await text('#shop-full-text'), await text('#shop-full'), await text('#shop-close')], [
+      'Follow the Gloam deeper',
+      'You lit all of Mossmouth. Next: the Shellwhelk, which creeps away from your light.',
+      `${CHAPTERS.length - 1} new creatures, ${LEVELS.length - chapter(1).levels.length + NIGHT.length} more caverns and the end of Wren's story. Pay once, keep it. No ads.`,
+      'Continue the expedition · $4.99',
+      'Not now',
+    ]);
+    ok('story: no Glimmer jar beside it', !(await s.page.locator('#shop-jar').isVisible()));
+    await auditPage(s, 'store-chapter-2');
+    await s.shot('store-chapter-2');
     await s.page.locator('#shop-close').tap();
     // the page was read: Next at the end of chapter 1 now opens the store straight away
     await solveHere(lastOf(1));
@@ -2129,7 +2138,11 @@ async function main() {
     eq('store: Next after chapter 1 opens the store again, with no page', [await s.gd('screen'), await s.gd('panel'), await s.gd('story')], ['map', 'shop', null]);
     await s.page.locator('#shop-full').tap();
     await s.page.waitForFunction(() => window.__gd.shop().full === true);
-    await s.page.locator('#shop-close').tap();
+    eq('store: the thank-you names the chapter, and the button enters it', [await text('#shop-note'), await text('#shop-full'), await s.page.locator('#shop-full').getAttribute('aria-disabled')],
+      [`Thank you! ${chapter(2).name} is open.`, 'Enter chapter 2', 'false']);
+    await s.shot('store-chapter-2-bought');
+    await s.page.locator('#shop-full').tap();
+    eq('store: Enter opens the chapter\'s first cavern', [await s.gd('screen'), await text('#level-id')], ['level', `Level ${chapter(2).levels[0].id}`]);
     await solveHere(lastOf(1));
     await s.page.locator('#result-next').tap();
     eq('store: once bought, Next opens the next chapter', [await s.gd('screen'), await text('#level-id')], ['level', `Level ${chapter(2).levels[0].id}`]);
@@ -2237,6 +2250,10 @@ async function main() {
       eq('store: a locked level opens it', [await st.gd('screen'), await txt('#shop-why')], ['map', `Chapter 2, ${ch(2).name}, is part of the Full Expedition.`]);
       await st.page.locator('#shop-close').tap();
       eq('store: Close closes it', await st.gd('panel'), null);
+      await st.page.locator('#btn-shop').tap();
+      await shopOpen();
+      eq('store: the Store button still opens the plain store', [await txt('#shop-title'), await txt('#shop-close'), await st.page.locator('#shop-jar').isVisible()], ['Store', 'Close', true]);
+      await st.page.locator('#shop-close').tap();
       await st.page.locator('.chapter-unlock').nth(1).tap();
       await shopOpen();
       eq('store: an Unlock button opens it', await txt('#shop-why'), `Chapter ${paid[1].id}, ${paid[1].name}, is part of the Full Expedition.`);
@@ -2261,7 +2278,7 @@ async function main() {
       // the Full Expedition
       await st.page.locator('#shop-full').tap();
       await st.page.waitForFunction(() => window.__gd.shop().full === true);
-      eq('store: the Full Expedition says thank you', await txt('#shop-note'), 'Thank you! New caverns open as you light the ones before.');
+      eq('store: the Full Expedition says thank you', await txt('#shop-note'), 'Thank you! The first cavern of every chapter is open now.');
       eq('store: and shows as owned', [await txt('#shop-full'), await st.page.locator('#shop-full').getAttribute('aria-disabled')], ['Owned', 'true']);
       // SPEC section 16: a browser has no second copy, so the save is "on disk" at once, and every write counts
       eq('save: in a browser __gd.saved() answers true', await st.page.evaluate(() => window.__gd.saved()), true);
@@ -2275,11 +2292,11 @@ async function main() {
       eq('store: Restore with nothing new', await txt('#shop-note'), 'Nothing new to restore.');
       await st.page.locator('#shop-close').tap();
       eq('store: no chapter is marked as paid any more', [await st.page.locator('.chapter.paid').count(), await st.page.locator('.chapter-unlock').count()], [0, 0]);
-      eq('store: later levels follow the usual order', await st.page.locator(`.node[data-level="${ch2first.id}"]`).getAttribute('aria-label'),
-        `Level ${ch2first.id}, locked. Solve the level before it first.`);
-      // buying opens no cavern by itself (SPEC section 14): every later cavern waits for the ones before it
-      eq('store: bought, no later cavern opens until the ones before are lit',
-        await st.page.locator('.node:not(.locked)').evaluateAll((els) => els.map((e) => e.dataset.level).filter((id) => !/^1-/.test(id))), []);
+      eq('store: later levels follow the usual order', await st.page.locator(`.node[data-level="${ch(2).levels[1].id}"]`).getAttribute('aria-label'),
+        `Level ${ch(2).levels[1].id}, locked. Solve the level before it first.`);
+      // buying opens the first cavern of every chapter (SPEC section 14); the rest wait for the ones before them
+      eq('store: bought, the first cavern of every later chapter is open, and only that one',
+        await st.page.locator('.node:not(.locked)').evaluateAll((els) => els.map((e) => e.dataset.level).filter((id) => !/^1-/.test(id))), paid.map((c) => c.levels[0].id));
 
       // kept over a reload, and over Reset progress
       await st.page.reload();
@@ -3136,8 +3153,8 @@ async function main() {
     await q.toMap();
     eq('paths: an old save keeps its skipped cavern open, and nothing past the next', await openIds(q, ch2), ch2.slice(0, 6).map((d) => d.id));
     eq('paths: the marker waits on the skipped one', [(await nodeState(q, ch2[2])).next, (await nodeState(q, ch2[5])).next], [true, false]);
-    eq('paths: the next chapter still waits for this one\'s last cavern', (await nodeState(q, CHAPTERS[2].levels[0])).locked, true);
-    // stuck in the skipped cavern: the nudge names the one other open cavern waiting (2-6)
+    eq('paths: with the Full Expedition the next chapter\'s first cavern is open, and only that one', await openIds(q, CHAPTERS[2].levels), [CHAPTERS[2].levels[0].id]);
+    // stuck in the skipped cavern: the nudge names the others waiting (2-6 and the first of chapters 3 to 7)
     if ((await q.gd('panel')) !== null) await q.page.keyboard.press('Escape');
     await q.page.locator(`.node[data-level="${ch2[2].id}"]`).tap();
     await q.page.waitForFunction(() => window.__gd.screen() === 'level');
@@ -3152,8 +3169,8 @@ async function main() {
         await q.gd('act', back[k % 2]);
       }
       await q.idle();
-      eq('paths: stuck in an old save\'s skipped cavern, the nudge points at the one other open cavern', ((await q.page.locator('#status').textContent()) || '').trim(),
-        'Stuck? Hint helps a step at a time, and one other cavern is open on the map.');
+      eq('paths: stuck in an old save\'s skipped cavern, the nudge points at the other open caverns', ((await q.page.locator('#status').textContent()) || '').trim(),
+        'Stuck? Hint helps a step at a time, and six other caverns are open on the map.');
       await q.shot('paths-stuck');
     } else {
       ok(`paths: ${ch2[2].id} has a step and its way back from the start`, false);
