@@ -36,6 +36,10 @@ final class Home: ObservableObject {
     game = Game(save: options.save ?? file.read(), device: phone, version: version)
     shop = AppStoreFront(game: game)
     game.connect(shop)
+    if let level = options.level.flatMap(game.content.level(id:)) {
+      game.showMap()
+      game.tapLevel(level)
+    }
   }
 
   func phaseChanged(_ phase: ScenePhase) {
@@ -53,6 +57,8 @@ struct LaunchOptions {
   var folder: String?
   var save: Save?
   var today: Date?
+  /// A cavern to open at once.
+  var level: String?
 
   init() {
     #if DEBUG
@@ -60,6 +66,7 @@ struct LaunchOptions {
     if environment["GLIMMER_TEST"] != nil { folder = "Test-\(UUID().uuidString)" }
     save = environment["GLIMMER_SAVE"].map { Save(json: Data($0.utf8)) }
     today = environment["GLIMMER_NOW"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
+    level = environment["GLIMMER_LEVEL"]
     if environment["GLIMMER_TEST"] != nil { UIView.setAnimationsEnabled(false) }
     #endif
   }
