@@ -1,6 +1,6 @@
 // node tools/store-art.cjs  -> the Play listing's images in store/listing/en-US/images (SPEC section 33):
 // a 1024x500 feature graphic drawn from the game's own art (tools/store-art-entry.js), and phone screenshots
-// at 1080x1920 taken from the built game (dist/glimmerdeep.html, so run `npm run build` first) on a
+// at 1080x1920, each under a caption (tools/store-captions.mjs), taken from the built game (dist/glimmerdeep.html, so run `npm run build` first) on a
 // 360x640 screen at 3x. JPEG throughout, since Play takes no transparency. Each screenshot is a real board,
 // played part way along its shortest solution; the text shows in this machine's fonts.
 const { chromium } = require('playwright');
@@ -22,6 +22,7 @@ const esm = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
   const { NIGHT } = await esm('src/levels/night.js');
   const { STORY } = await esm('src/ui/story.js');
   const { NEWS_IDS } = await esm('src/ui/news.js');
+  const { CAPTIONS, CAPTION_SHARE } = await esm('tools/store-captions.mjs');
   const { SAVE_KEY, LAYOUT } = await esm('src/ui/store.js');
   const engine = await esm('src/engine.js');
   const solver = await esm('src/solver.js');
@@ -45,10 +46,9 @@ const esm = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
   fs.writeFileSync(path.join(OUT, 'featureGraphic.jpg'), Buffer.from(url.split(',')[1], 'base64'));
 
   // ---------------------------------------------------------------- the screenshots
-  // A player part way through: the first three chapters lit (most at par), the fourth begun, a few critters
-  // sketched, the Full Expedition bought. Tutorials are off, so no pointer covers the board.
+  // A player near the end: the first six chapters lit (most at par), the seventh begun, a few critters sketched, the Full Expedition bought. Tutorials are off, so no pointer covers the board.
   const levels = {};
-  const lit = [...CHAPTERS[0].levels, ...CHAPTERS[1].levels, ...CHAPTERS[2].levels, ...CHAPTERS[3].levels.slice(0, 5)];
+  const lit = [...CHAPTERS.slice(0, 6).flatMap((c) => c.levels), ...CHAPTERS[6].levels.slice(0, 5)];
   lit.forEach((def, i) => {
     const stars = i % 5 === 3 ? 1 : i % 3 === 1 ? 2 : 3;
     levels[def.id] = { moves: def.par + (stars === 3 ? 0 : 2), stars };
@@ -79,7 +79,10 @@ const esm = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
   const settle = (ms = 600) => page.waitForTimeout(ms);
   const shot = async (name) => {
     await settle();
-    await page.screenshot({ path: path.join(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 90 });
+    const png = await page.screenshot({ type: 'png' });
+    const out = await art.evaluate(([src, text, share]) => window.__storeArt.captioned(src, text, share, 1080, 1920),
+      [`data:image/png;base64,${png.toString('base64')}`, CAPTIONS[name], CAPTION_SHARE]);
+    fs.writeFileSync(path.join(SHOTS, `${name}.jpg`), Buffer.from(out.split(',')[1], 'base64'));
   };
   // a level, played `n` moves along its shortest solution
   const play = async (id, n) => {
@@ -97,17 +100,17 @@ const esm = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
   };
 
   for (const f of fs.readdirSync(SHOTS)) fs.unlinkSync(path.join(SHOTS, f));
-  // Play shows them in this order, so the boards come first: moths, a whelk and stumpcaps round the lantern;
-  // a Mirrorbeetle's beam; a Gloam encounter with the Hush creeping; the Night Garden's crystal walls; a hint
-  // laying out the way; the Field Journal; the title.
+  // Play shows them in name order: moths, a whelk and stumpcaps round the lantern; the Field Journal; a hint laying
+  // out the way; a Mirrorbeetle's beam; a Gloam encounter with the Hush creeping; the Night Garden's crystal walls;
+  // the title.
   await play('3-8', 22);
   await shot('1-cavern');
   await play('7-14', 25);
-  await shot('2-mirror-beam');
+  await shot('4-mirror-beam');
   await play('4-19', 22);
-  await shot('3-gloam');
+  await shot('5-gloam');
   await play('N-3', 20);
-  await shot('4-night-garden');
+  await shot('6-night-garden');
   await play('4-3', 3);
   await page.locator('#btn-hint').tap();
   await page.waitForFunction(() => window.__gd.hint() !== null);
@@ -116,14 +119,14 @@ const esm = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
     await settle(150);
   }
   await page.waitForFunction(() => window.__gd.way() !== null);
-  await shot('5-hint');
+  await shot('3-hint');
   await page.goto(home);
   await page.waitForFunction(() => window.__gd && window.__gd.screen() === 'title');
   await settle(800);
   await toMap();
   await page.locator('#btn-journal').tap();
   await page.waitForFunction(() => window.__gd.screen() === 'journal');
-  await shot('6-field-journal');
+  await shot('2-field-journal');
   await page.goto(home);
   await page.waitForFunction(() => window.__gd && window.__gd.screen() === 'title');
   await settle(800);

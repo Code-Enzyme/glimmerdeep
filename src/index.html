@@ -50,6 +50,12 @@
       </div>
     </div>
 
+    <div id="next-row" class="next-row">
+      <button id="btn-next" class="btn primary next-open" type="button">
+        <span class="lbl"></span><span class="val"></span>
+      </button>
+    </div>
+
     <div class="journal-row">
       <button id="btn-journal" class="btn journal-open" type="button" aria-label="Field Journal">
         <span class="ico" data-icon="book" data-tint="#24162E"></span><span class="lbl">Field Journal</span><span class="val"></span>
@@ -62,7 +68,8 @@
       </button>
     </div>
 
-    <nav class="bar settings" aria-label="Settings">
+    <button id="btn-settings" class="settings-toggle" type="button" aria-expanded="false" aria-controls="settings" aria-label="Settings">Settings</button>
+    <nav id="settings" class="bar settings" aria-label="Settings" hidden>
       <button id="set-sound" class="tool" type="button" aria-pressed="true" aria-label="Sound">
         <span class="ico" data-icon="sound"></span><span class="lbl">Sound</span><span class="val">on</span>
       </button>

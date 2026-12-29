@@ -3,6 +3,11 @@
 
 export const NEWS = [
   {
+    id: 'continue',
+    title: 'Continue from the map',
+    text: 'Continue, at the foot of the map, opens your next cavern. Sound, text size and the rest are now behind Settings below it.',
+  },
+  {
     id: 'first-caverns',
     title: 'A way into every chapter',
     text: 'With the Full Expedition, the first cavern of every chapter is open from the start. The rest open one by one.',

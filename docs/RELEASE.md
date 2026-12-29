@@ -115,7 +115,7 @@ Answer each task on the Dashboard as below.
 
 - App name, short description, full description: paste from `store/listing/en-US/`.
 - App icon: `store/icon-512.png`. Feature graphic: `featureGraphic.jpg`.
-- Phone screenshots: the seven files in `phoneScreenshots/`, in name order (the boards first, the title last).
+- Phone screenshots: the seven files in `phoneScreenshots/`, in name order (the captions tell the story in that order).
 - Store settings: category **Game, Puzzle**; tags such as Puzzle and Casual; your contact email (shown on
   the listing; the privacy policy points people to it).
 

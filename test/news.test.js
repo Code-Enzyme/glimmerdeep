@@ -31,14 +31,19 @@ test('news: the saved list is a list of strings, else none seen', () => {
   assert.deepEqual(readNews({ a: 1 }), []);
 });
 
-test('news: the newest note says the Full Expedition opens the first cavern of every chapter (SPEC section 29)', () => {
-  assert.equal(NEWS[0].id, 'first-caverns');
-  assert.match(NEWS[0].text, /first cavern of every chapter/);
+test('news: the newest note tells of the Continue button and where the settings went (SPEC section 34)', () => {
+  assert.equal(NEWS[0].id, 'continue');
+  assert.match(NEWS[0].text, /Settings/);
+});
+
+test('news: the note before it says the Full Expedition opens the first cavern of every chapter (SPEC section 29)', () => {
+  assert.equal(NEWS[1].id, 'first-caverns');
+  assert.match(NEWS[1].text, /first cavern of every chapter/);
 });
 
 test('news: the note before it says caverns open one at a time, and the open-ahead note is gone (SPEC section 29)', () => {
-  assert.equal(NEWS[1].id, 'one-at-a-time');
-  assert.match(NEWS[1].text, /opens once the one before it is lit/);
+  assert.equal(NEWS[2].id, 'one-at-a-time');
+  assert.match(NEWS[2].text, /opens once the one before it is lit/);
   assert.equal(NEWS_IDS.includes('open-ahead'), false, 'a note whose rule changed is taken out');
   for (const n of NEWS) assert.ok(!/three after it|opens the three/i.test(n.text), `${n.id}: ${n.text}`);
 });

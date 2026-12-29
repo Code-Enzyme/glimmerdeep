@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CHAPTERS, LEVELS } from '../src/levels/index.js';
 import { NIGHT } from '../src/levels/night.js';
+import { CAPTIONS, CAPTION_SHARE } from '../tools/store-captions.mjs';
 import { DAILY } from '../src/levels/daily.js';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
@@ -72,6 +73,20 @@ test('store kit: the privacy policy says what the game says', () => {
   assert.match(policy, /[Cc]hildren/);
   assert.ok(!/\[[^\]]*\]\(?/.test(policy.replace(/\[[^\]]+\]\(https?:[^)]+\)/g, '')), 'no placeholders left in brackets');
   assert.ok(!/@/.test(policy), 'no email address: Play shows the developer contact');
+});
+
+test('store kit: every screenshot has a short caption Play takes (SPEC section 34)', () => {
+  const dir = `${LISTING}/images/phoneScreenshots`;
+  const shots = fs.readdirSync(at(dir)).filter((f) => !f.startsWith('.')).map((f) => f.replace(/\.jpg$/, '')).sort();
+  assert.deepEqual(Object.keys(CAPTIONS).sort(), shots, 'a caption for each screenshot');
+  for (const [name, s] of Object.entries(CAPTIONS)) {
+    assert.ok(s.length <= 44, `${name}: ${s.length} characters`);
+    assert.ok(!/\b(free|best|top|#1|number one|new|sale|discount|download|install|try)\b/i.test(s), `${name} has a word Play refuses: ${s}`);
+  }
+  assert.ok(CAPTION_SHARE <= 0.2, 'the caption takes at most a fifth of the image');
+  const n = CHAPTERS.length;
+  assert.equal(CAPTIONS['2-field-journal'], `${n} creatures, ${n} simple rules`);
+  assert.ok(CAPTIONS['6-night-garden'].includes(`${NIGHT.length} deep puzzles`));
 });
 
 test('store kit: the images are the sizes Play takes', () => {

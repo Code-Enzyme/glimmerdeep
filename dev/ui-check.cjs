@@ -171,11 +171,15 @@ async function main() {
         await h.open(query);
       },
       // the app opens on the title screen; Play goes to the map
-      toMap: async () => {
+      // fold: leave the settings folded away, as a player finds them (SPEC section 34)
+      toMap: async ({ fold = false } = {}) => {
         if ((await page.evaluate(() => window.__gd.screen())) === 'title') await page.locator('#btn-play').tap();
         // story pages that are due come first (SPEC section 13): read through them
         for (let i = 0; i < 12 && (await page.evaluate(() => window.__gd.screen())) === 'story'; i++) await page.locator('#story-next').tap();
+        // the first launch goes on into 1-1
+        if ((await page.evaluate(() => window.__gd.screen())) === 'level') await page.locator('#back').tap();
         await page.waitForFunction(() => window.__gd.screen() === 'map');
+        if (!fold && (await page.locator('#btn-settings').getAttribute('aria-expanded')) === 'false') await page.evaluate(() => document.getElementById('btn-settings').click());   // What's new may lie over it
       },
       gd: (fn, arg) => page.evaluate(([f, a]) => window.__gd[f](a), [fn, arg]),
       idle: () => page.waitForFunction(() => !window.__gd.busy(), null, { timeout: 8000 }),
@@ -286,11 +290,14 @@ async function main() {
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
       };
+      const list = document.getElementById('chapters');
       for (const b of document.querySelectorAll('button')) {
         if (!seen(b)) continue;
+        // a map button is where it shows: the part scrolled up under the title is cut off
+        const top = Math.max(b.getBoundingClientRect().top, list && list.contains(b) ? list.getBoundingClientRect().top + 1 : 0);
         if (!(b.getAttribute('aria-label') || '').trim()) out.unlabeled.push(b.id || b.className);
         // Describe (SPEC section 28) is rare, and TalkBack finds it by focus, not by reach
-        if (b.getBoundingClientRect().top < H * 0.12 && !['back', 'journal-back', 'workshop-back', 'editor-back', 'btn-describe'].includes(b.id)) out.high.push(b.id || b.className);
+        if (top < H * 0.12 && !['back', 'journal-back', 'workshop-back', 'editor-back', 'btn-describe'].includes(b.id)) out.high.push(b.id || b.className);
       }
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
@@ -981,7 +988,9 @@ async function main() {
     await h.page.locator('#btn-play').tap();
     eq('title: on a fresh save Play opens the prologue first', [await h.gd('screen'), ((await h.gd('story')) || {}).id], ['story', 'prologue']);
     await h.page.locator('#story-next').tap();
-    eq('title: then the map', await h.gd('screen'), 'map');
+    eq('title: then straight into the first cavern (SPEC section 34)', [await h.gd('screen'), ((await h.page.locator('#level-id').textContent()) || '').trim()], ['level', `Level ${first.id}`]);
+    await h.page.locator('#back').tap();
+    eq('title: Back from it goes to the map', await h.gd('screen'), 'map');
     {
       const f0 = await h.gd('titleFrames');
       await h.page.waitForTimeout(250);
@@ -2020,7 +2029,7 @@ async function main() {
     eq('story: the kicker', await text('#story-kicker'), 'Prologue');
     eq('story: Wren\'s lines', await s.page.locator('#story-lines p').allTextContents(), prologue.lines);
     ok('story: no page count in a one-page book', !(await s.page.locator('#story-count').isVisible()));
-    eq('story: the last page\'s button says Continue', await text('#story-next'), 'Continue');
+    eq('story: on the first launch the prologue\'s button lights the lantern', await text('#story-next'), 'Light the lantern');
     ok('story: turning to it plays the page sound', (await s.gd('heard')).includes('page'), JSON.stringify(await s.gd('heard')));
     eq('story: a page counts as seen once it shows', (await s.gd('save')).seen, ['prologue']);
     {
@@ -2035,7 +2044,8 @@ async function main() {
     await auditPage(s, 'story');
     await s.shot('story-prologue');
     await s.page.locator('#story-next').tap();
-    eq('story: Continue goes on to the map', await s.gd('screen'), 'map');
+    eq('story: and goes on into the first cavern', await s.gd('screen'), 'level');
+    await s.toMap();
     await s.page.keyboard.press('Escape');
     await s.page.locator('#btn-play').tap();
     eq('story: a seen page does not show again', await s.gd('screen'), 'map');
@@ -2312,7 +2322,9 @@ async function main() {
     // ---------------------------------------------------------------- Daily Glimmer (SPEC section 15)
     console.log('daily glimmer');
     {
-      const dg = await phone({ tag: 'daily' });
+      const early = CHAPTERS[0].levels.slice(0, 3);   // the card waits for three lit caverns (SPEC section 34)
+      const begun = Object.fromEntries(early.map((d) => [d.id, { moves: d.par, stars: 2 }]));
+      const dg = await phone({ tag: 'daily', seed: { levels: begun, seen: ['prologue'], critters: [], settings: { tutorials: true } } });
       const txt = async (sel) => ((await dg.page.locator(sel).textContent()) || '').trim();
       const TODAY = '2026-11-18';
       const today = dailyLevel(DAILY, TODAY);
@@ -2360,7 +2372,7 @@ async function main() {
       ok('daily: the first light gives a Glimmer, and says so', (await txt('#result-best')).includes('+1 Glimmer'), await txt('#result-best'));
       eq('daily: one Glimmer added', (await dg.gd('shop')).glimmer, 4);
       eq('daily: the record is kept by date', (await dg.gd('save')).daily, { [TODAY]: { moves: today.par, stars: 3 } });
-      eq('daily: no level record from it', (await dg.gd('save')).levels, {});
+      eq('daily: no level record from it', (await dg.gd('save')).levels, begun);
       await dg.page.locator('#result-replay').tap();
       eq('daily: no rule card once the day is lit', await dg.gd('panel'), null);
       await solveDaily(today);
@@ -2371,7 +2383,7 @@ async function main() {
       eq('daily: the streak starts', await txt('#daily-streak'), '1-day streak, best 1');
       eq('daily: today is lit in the row', await dg.page.locator('#daily-week .day').last().getAttribute('class'), 'day today lit');
       eq('daily: Play shows today\'s star moss', await dg.page.locator('#daily-play .moss.on').count(), 3);
-      eq('daily: chapter tallies do not count it', await txt('.chapter .tally'), `0 of ${CHAPTERS[0].levels.length} lit`);
+      eq('daily: chapter tallies do not count it', await txt('.chapter .tally'), `${early.length} of ${CHAPTERS[0].levels.length} lit`);
 
       // the next day: yesterday keeps the streak alive until today is lit
       await dg.gd('setToday', '2026-11-19');
@@ -3119,6 +3131,72 @@ async function main() {
   }
 
   // ------------------------------------------------------------------ one cavern at a time (SPEC section 29)
+  // ------------------------------------------------------------------ what to do next (SPEC section 34)
+  async function nextChecks() {
+    console.log('next');
+    const ch1 = CHAPTERS[0].levels;
+    const rec = (defs) => Object.fromEntries(defs.map((d) => [d.id, { moves: d.par, stars: 1 }]));
+    const seen = ['prologue', ...CHAPTERS.map((c) => 'ch' + c.id)];
+    const words = (ph) => ph.page.locator('#btn-next span').allTextContents();
+    const inMap = (ph, sel) => ph.page.locator(sel).first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const b = document.getElementById('chapters').getBoundingClientRect();
+      return r.top >= b.top && r.bottom <= b.bottom;
+    });
+    for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['small phone', { width: 360, height: 640 }]]) {
+      const n = await phone({ tag: `next-${name.replace(' ', '-')}`, viewport });
+      await n.open();
+      await n.toMap({ fold: true });
+      eq(`next: ${name}, a fresh map starts with the first cavern`, await words(n), ['Start', `Level ${ch1[0].id}, ${ch1[0].name}`]);
+      eq(`next: ${name}, no Daily Glimmer yet`, await n.page.locator('#daily').count(), 0);
+      eq(`next: ${name}, the settings are folded away`, [await n.page.locator('#settings').isVisible(), await n.page.locator('#btn-settings').getAttribute('aria-expanded')], [false, 'false']);
+      const b = await n.page.locator('#btn-settings').boundingBox();
+      ok(`next: ${name}, Settings is on screen and big enough`, b && b.y + b.height <= viewport.height + 0.5 && b.height >= 44, JSON.stringify(b));
+      await auditPage(n, `next ${name}`);
+      await n.shot(`next-map-${name.replace(' ', '-')}`);
+      await n.page.locator('#btn-settings').tap();
+      eq(`next: ${name}, Settings opens them`, [await n.page.locator('#set-sound').isVisible(), await n.page.locator('#btn-settings').getAttribute('aria-expanded')], [true, 'true']);
+      await n.page.locator('#btn-settings').tap();
+      eq(`next: ${name}, and folds them again`, await n.page.locator('#settings').isVisible(), false);
+      await n.page.locator('#btn-next').tap();
+      eq(`next: ${name}, it opens the cavern`, [await n.gd('screen'), ((await n.page.locator('#level-id').textContent()) || '').trim()], ['level', `Level ${ch1[0].id}`]);
+      await n.close();
+    }
+
+    // part way: Continue, the daily card, and the map opens at the next cavern after a level
+    const p = await phone({ tag: 'next-part', seed: { levels: rec(ch1.slice(0, 14)), seen, critters: [], settings: { tutorials: false } } });
+    await p.open();
+    await p.toMap({ fold: true });
+    eq('next: part way it says Continue', await words(p), ['Continue', `Level ${ch1[14].id}, ${ch1[14].name}`]);
+    eq('next: the Daily Glimmer has joined the map', await inMap(p, '#daily'), true);
+    await p.shot('next-map-part');
+    await p.page.locator('#btn-next').tap();
+    await p.page.locator('#back').tap();
+    eq('next: back from a cavern, the next one is in view', await inMap(p, '.node.next'), true);
+    await p.close();
+
+    // the free chapter lit: the next chapter, then the map stays put over the purchase
+    const c = await phone({ tag: 'next-chapter', seed: { levels: rec(ch1), seen, critters: [], settings: { tutorials: false } } });
+    await c.open();
+    await c.toMap({ fold: true });
+    eq('next: with chapter 1 lit it leads to the next chapter', await words(c), ['Follow the story', `Next: ${CHAPTERS[1].name}`]);
+    await c.shot('next-map-chapter');
+    await c.page.locator('#btn-next').tap();
+    eq('next: which opens the offer', [await c.gd('panel'), ((await c.page.locator('#shop-title').textContent()) || '').trim()], ['shop', 'Follow the Gloam deeper']);
+    await c.page.locator('#shop-full').tap();
+    await c.page.waitForFunction(() => window.__gd.shop().full === true);
+    await c.page.locator('#shop-close').tap();
+    eq('next: once bought, it opens the chapter', await words(c), ['Continue', `Level ${CHAPTERS[1].levels[0].id}, ${CHAPTERS[1].levels[0].name}`]);
+    await c.close();
+
+    // a daily record or the Full Expedition always shows the daily card
+    const o = await phone({ tag: 'next-owned', seed: { levels: {}, seen, critters: [], shop: { full: true, glimmer: 3, freeAt: 0, paid: [] }, settings: { tutorials: false } } });
+    await o.open();
+    await o.toMap({ fold: true });
+    eq('next: bought early, the Daily Glimmer shows at once', await o.page.locator('#daily').count(), 1);
+    await o.close();
+  }
+
   async function pathsChecks() {
     console.log('paths');
     const seen = ['prologue', ...CHAPTERS.map((c) => 'ch' + c.id)];
@@ -3474,7 +3552,7 @@ async function main() {
     });
 
     // a save from before What's new (no news in it), with a story page due: the page, then the map, then the notes
-    const o = await phone({ tag: 'news', seed: { levels: {}, seen: [], critters: [], news: undefined, settings: { tutorials: false } } });
+    const o = await phone({ tag: 'news', seed: { levels: { [first.id]: { moves: first.par, stars: 1 } }, seen: [], critters: [], news: undefined, settings: { tutorials: false } } });
     await o.open();
     {
       const b = await o.page.locator('#btn-news').boundingBox();
@@ -3730,6 +3808,7 @@ async function main() {
   if (!SHOTS_ONLY && (!ONLY || ONLY === 'controls')) await controlsChecks();
   if (!SHOTS_ONLY && (!ONLY || ONLY === 'talk')) await talkChecks();
   if (!SHOTS_ONLY && (!ONLY || ONLY === 'paths')) await pathsChecks();
+  if (!SHOTS_ONLY && (!ONLY || ONLY === 'next')) await nextChecks();
   if (!SHOTS_ONLY && (!ONLY || ONLY === 'news')) await newsChecks();
   if (!SHOTS_ONLY && (!ONLY || ONLY === 'about')) await aboutChecks();
   if (!SHOTS_ONLY && (!ONLY || ONLY === 'code')) await codeChecks();

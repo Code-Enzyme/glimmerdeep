@@ -448,6 +448,36 @@ button { font: inherit; color: inherit; -webkit-appearance: none; appearance: no
 
 /* The Field Journal, Store and Lantern buttons: paper buttons just above the settings, in thumb reach. The Journal
    is wide (its count sits under its name); the Store and Lantern are small, an icon over a short label. */
+/* Continue: the next cavern, always in thumb reach (SPEC section 34) */
+.next-row { flex: none; display: flex; justify-content: center; padding: 10px 12px 4px; }
+.next-row[hidden] { display: none; }
+.next-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 560px;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.next-open .lbl { font: 700 19px/1.1 var(--serif); }
+.next-open .val { font: 600 14px/1.15 var(--sans); }
+.settings-toggle {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px calc(8px + var(--safe-b));
+  font: 600 15px/1.2 var(--sans);
+  color: var(--paper-text);
+  background: var(--plum-deep);
+  border: 0;
+  border-top: 2px solid var(--ink);
+}
+.settings-toggle::after { content: ' \25B4'; }
+.settings-toggle[aria-expanded="true"] { padding-bottom: 8px; }
+.settings-toggle[aria-expanded="true"]::after { content: ' \25BE'; }
+.settings[hidden] { display: none; }
 .journal-row { flex: none; display: flex; justify-content: center; gap: 8px; padding: 6px 12px 10px; }
 .journal-open {
   flex: 1 1 auto;

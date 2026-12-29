@@ -49,8 +49,11 @@ async function play(page) {
     await page.waitForTimeout(200);
     await page.evaluate(() => document.getElementById('story-next').click());
   }
+  // the first launch goes on into 1-1 (SPEC section 34); Back goes to the map
+  const first = (await page.evaluate(() => window.__gd.screen())) === 'level';
+  if (first) await page.evaluate(() => document.getElementById('back').click());
   await page.waitForFunction(() => window.__gd.screen() === 'map', null, { timeout: 10000 });
-  return pages;
+  return { pages, first };
 }
 
 async function killApp(device, webview) {
@@ -93,10 +96,11 @@ async function killApp(device, webview) {
   await device.screenshot({ path: path.join(shots, 'title.png') });
   console.log('title shown');
   const prologue = await play(page);
-  if (prologue !== 1) fail(`Play on a fresh install showed ${prologue} story pages, not the prologue`);
+  if (prologue.pages !== 1) fail(`Play on a fresh install showed ${prologue.pages} story pages, not the prologue`);
+  if (!prologue.first) fail('the prologue did not lead into the first cavern');
   await page.waitForTimeout(400);
   await device.screenshot({ path: path.join(shots, 'map.png') });
-  console.log('Play shows the prologue, then the map');
+  console.log('Play shows the prologue, then 1-1; Back goes to the map');
 
   for (const id of LEVEL_IDS) {
     const level = [...LEVELS, ...NIGHT].find((l) => l.id === id);
@@ -157,7 +161,7 @@ async function killApp(device, webview) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   webview.once('close', () => console.log(`the reopened app's WebView closed (pid ${webview.pid()})`));
-  const book = await play(page);
+  const { pages: book } = await play(page);
   // every chapter's last level was solved, so the story so far shows as one book after the restart
   if (book !== CHAPTERS.length) fail(`after the restart Play showed ${book} story pages, not ${CHAPTERS.length}`);
   const after = await page.evaluate(() => Object.keys(window.__gd.save().levels).sort());

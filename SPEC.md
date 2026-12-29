@@ -432,7 +432,8 @@ inlines `src/style.css` at `/*__CSS__*/` and the bundle at `/*__JS__*/` inside `
 - The app opens on the **title screen**: Wren holding the lit lantern (animated, still under reduced
   motion), the name, and one big **Play** button in thumb reach. Once any cavern is lit, a line under
   Play counts them ("3 of 16 caverns lit").
-- **Play** opens the **map** (choose a cavern, settings), after any story pages that are due (section 13).
+- **Play** opens the **map** (choose a cavern, settings; on the first launch it goes straight into 1-1,
+  section 34), after any story pages that are due (section 13).
   A cavern opens the **level** screen. The map's **Journal** button opens the **Field Journal**, and its
   **Store** button the store panel (section 14).
 - Back (Android back button, or Escape): result panel or any open panel first, then level → map →
@@ -643,7 +644,7 @@ Numbers marked [PLACEHOLDER - PLAYTEST] are starting points.
   Expedition can mend a missed day.
 - **Reward:** the first time today's cavern is lit, on its own date, it gives 1 Glimmer
   [PLACEHOLDER - PLAYTEST]; the result panel says so ("+1 Glimmer"). Archive days and replays give none.
-- **The map card:** the map's first card, above chapter 1. It shows "Daily Glimmer", today's date
+- **The map card:** the map's first card, above chapter 1, once three caverns are lit (section 34). It shows "Daily Glimmer", today's date
   ("Wed 18 Nov"), the cavern's name, the streak ("3-day streak, best 7", or "Light today's cavern to start a
   streak." followed by " Best 7." once there has been one), a row of the last 7 days (the 6 archive days, then today) and a **Play** button with today's
   star moss. A day in the row is a button: lit once that date has a record, ringed for today, with a lock
@@ -1281,3 +1282,28 @@ feedback.
   (`icon-512.png`, from `tools/make-icons.cjs`), a 1024 by 500 feature graphic and four to eight phone
   screenshots of 1080 by 1920 in `listing/en-US/images/`, all JPEG (Play takes no transparency in them),
   drawn from the game itself by `node tools/store-art.cjs`. `docs/RELEASE.md` walks through the release.
+
+## 34. What to do next: the first launch, Continue and the settings (decided 29 Dec 2026)
+
+A player should never have to look for the next thing to do.
+
+- **The first launch** (nothing lit, no daily record): the prologue's button says **Light the lantern** and
+  opens 1-1, not the map. Back from 1-1 goes to the map. Once anything is lit, or the prologue has been read,
+  Play opens the map as before.
+- **Continue:** a wide button at the foot of the map, above Field Journal. It opens the first open cavern not
+  lit, in map order, the Night Garden last. Its first line is "Continue" ("Start" with nothing lit), its second
+  the cavern: "Level 1-4, Two Pools". With no open cavern left and a chapter still to unlock, it says "Follow
+  the story", "Next: Whelk Grottos", and opens the store for that chapter (section 14). With neither, it is
+  not there.
+- **The map's place:** from the title the map opens at the top. Back from a cavern it opens with the next
+  cavern in the middle (or the next chapter's Unlock button). A purchase redraws it where it is.
+- **The Daily Glimmer's card** joins the map once **3 caverns** are lit [PLACEHOLDER - PLAYTEST], since it needs
+  the rules they teach. A daily record or the Full Expedition always shows it. Its Play button is plain, so
+  Continue is the one amber button at the map's foot.
+- **Settings:** Sound, Contrast, Tutorials, Comfort and Reset are folded behind a **Settings** button at the
+  very foot of the map (`aria-expanded`). They stay as they were left until the app closes.
+- `src/ui/next.js` (no DOM): `nextUp({ chapters, records, isOpen, isPaid })`, `firstLaunch(save)`,
+  `dailyShown(save)` and `DAILY_AFTER`.
+- **What's new** gains "Continue from the map".
+- **The Play listing** (section 33): each screenshot carries one short caption above the game, under 20 percent
+  of the image as Google asks, with none of the words Play refuses.
