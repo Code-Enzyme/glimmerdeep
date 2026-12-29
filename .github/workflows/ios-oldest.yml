@@ -1,0 +1,59 @@
+name: iOS, oldest version
+
+# The iPhone and iPad version on iOS 16, the oldest it supports, on the smallest iPhone that has it.
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios-oldest.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-oldest-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  oldest:
+    name: iOS 16
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      TEST: xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get iOS 16
+        timeout-minutes: 25
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -downloadPlatform iOS -buildVersion 16.4 | tail -3
+          xcrun simctl list runtimes
+      - name: Build
+        timeout-minutes: 15
+        run: |
+          xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -80
+              tail -30 build.log
+              exit 1
+            }
+      - name: iPhone 8
+        run: |
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("16.")))] | last | .identifier')
+          phone=$(xcrun simctl create OLDEST com.apple.CoreSimulator.SimDeviceType.iPhone-8 "$runtime")
+          $TEST -destination "id=$phone" -resultBundlePath oldest.xcresult -skip-testing:GlimmerdeepUITests/StoreShots
+      - name: Collect the screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          [ -d oldest.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path oldest.xcresult --output-path raw
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
+            while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/oldest-${name%%_*}.${file##*.}"; done
+          ls shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-oldest
+          path: shots
+          if-no-files-found: ignore
