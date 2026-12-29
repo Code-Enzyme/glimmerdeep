@@ -252,3 +252,35 @@ private func ids(chapter: Int, upTo n: Int = 19) -> [String] { (1...n).map { "\(
     #expect(Workshop.nextSeed([Cavern(seed: 1023)], r: 1) == 0)
   }
 }
+
+@Suite struct NextTests {
+  private func title(_ next: NextUp?) -> String? { next.map { "\($0.label)/\($0.detail)" } }
+  private let free = ids(chapter: 1)
+
+  @Test func theFirstOpenCavernNotLit() {
+    #expect(title(NextUp(save: Save())) == "Start/Level 1-1, \(content.levels[0].name)")
+    #expect(title(NextUp(save: lit(["1-1"]))) == "Continue/Level 1-2, \(content.levels[1].name)")
+    #expect(title(NextUp(save: lit(free, full: true))) == "Continue/Level 2-1, \(content.chapters[1].levels[0].name)")
+    #expect(title(NextUp(save: lit(["1-1"], full: true))) == "Continue/Level 1-2, \(content.levels[1].name)")
+  }
+
+  @Test func thenTheChapterToUnlock() {
+    #expect(title(NextUp(save: lit(free))) == "Follow the story/Next: Whelk Grottos")
+    #expect(NextUp(save: lit(free)) == .chapter(content.chapters[1]))
+  }
+
+  @Test func thenTheNightGardenAndThenNothing() {
+    let story = content.levels.map(\.id)
+    #expect(NextUp(save: lit(story, full: true)) == .level(content.night[0], isFirst: false), "133 star moss is enough")
+    #expect(NextUp(save: lit(story + content.night.map(\.id), full: true)) == nil)
+  }
+
+  @Test func theFirstLaunchAndTheDailyCard() {
+    #expect(Save().isFirstLaunch && !Save().showsDaily)
+    #expect(!lit(["1-1"]).isFirstLaunch && !lit(["1-1", "1-2"]).showsDaily)
+    #expect(lit(["1-1", "1-2", "1-3"]).showsDaily && lit([], full: true).showsDaily)
+    var daily = Save()
+    daily.daily["2026-12-29"] = LevelRecord(moves: 9, stars: 1)
+    #expect(!daily.isFirstLaunch && daily.showsDaily)
+  }
+}

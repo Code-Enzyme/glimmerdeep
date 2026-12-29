@@ -221,7 +221,7 @@ public struct FieldJournal: Equatable, Sendable {
 public enum News {
   /// The newest note when the iOS app first shipped. That note and the older ones tell of changes no iOS player ever saw
   /// happen, so the app only knows the ones above it.
-  static let shippedWith = "first-caverns"
+  static let shippedWith = "continue"
 
   /// Newest first.
   public static let all: [NewsNote] = Array(GameContent.shared.news.prefix { $0.id != shippedWith })
