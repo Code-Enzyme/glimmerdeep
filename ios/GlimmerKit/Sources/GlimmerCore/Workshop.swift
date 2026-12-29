@@ -211,8 +211,8 @@ public enum PaintTool: String, CaseIterable, Sendable, Identifiable {
 public enum Workshop {
   public static let maxCaverns = 12
   public static let checkLimit = 150_000
-  static let widths = 3...9
-  static let heights = 3...11
+  public static let widths = 3...9
+  public static let heights = 3...11
   static let ownID = "workshop"
   static let sharedID = "shared"
 

@@ -3,7 +3,7 @@ import GlimmerCore
 
 /// Which pictures stand for a tile, a creature, Wren or the lantern at a moment, and where they go. The painters' twins
 /// of `drawTile`, `drawCreature`, `drawWren`, `drawLantern`, `drawGlow` and `drawCritter` in src/sprites.js and src/chars/.
-struct Cast {
+struct Cast: Sendable {
   let book: ArtBook
   /// The lantern style in use (SPEC section 24).
   var lantern = LanternShelf.defaultStyle
@@ -252,6 +252,27 @@ struct Cast {
     out.append(.shape(Shape(
       [.move(gx - r, gy), .line(gx + r, gy), .move(gx, gy - r), .line(gx, gy + r)], .stroke(width: u * 0.04, dash: []), Palette.cream,
       alpha: a, adds: true)))
+  }
+
+  // MARK: Under the board
+
+  func backdrop(width: Double, height: Double, into out: inout [Drawing]) {
+    let shape = width / height
+    put("backdrop.\(shape < 0.78 ? "tall" : shape > 1.28 ? "wide" : "square")", x: 0, y: 0, width: width, height: height, into: &out)
+  }
+
+  /// A soft dark mat, so the grid does not end in a hard rectangle.
+  func mat(x: Double, y: Double, columns: Int, rows: Int, tile: Double, into out: inout [Drawing]) {
+    let w = tile * Double(columns)
+    let h = tile * Double(rows)
+    let r = max(6, tile * 0.2)
+    for i in stride(from: 4.0, through: 1, by: -1) {
+      let g = i * max(2, tile * 0.07)
+      out.append(.shape(Shape(
+        [.roundedRect(x: x - g, y: y - g + 2, width: w + g * 2, height: h + g * 2, radius: r + g)], .fill,
+        ArtBook.RGBA(hex: 0x0E0916, alpha: 0.2))))
+    }
+    out.append(.shape(Shape([.roundedRect(x: x - 3, y: y - 3, width: w + 6, height: h + 6, radius: r * 0.6)], .fill, Palette.ink)))
   }
 
   // MARK: Setting pictures down
