@@ -26,6 +26,7 @@ node tools/ios-art.mjs                   # the drawings, recorded from the web g
 node tools/ios-board.mjs                 # frames of the web game's board, which the Swift board must match
 node tools/ios-sounds.mjs                # the sounds, rendered from the web game's own synthesiser
 node tools/ios-icon.cjs                  # the app icon
+node tools/ios-store-art.cjs <folder>    # the App Store's screenshots, from the photos an iOS run took
 ```
 
 After changing levels, words, art or sounds in `src/`, run the exporters and commit what they write. CI fails when the levels,

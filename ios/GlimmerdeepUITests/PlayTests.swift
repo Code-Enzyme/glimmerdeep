@@ -48,6 +48,7 @@ final class PlayTests: XCTestCase {
 
   /// Apple's own check for text that is cut off, targets too small and things without a name.
   private func audit(_ screen: String) throws {
+    guard #available(iOS 17, *) else { return }
     try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .elementDetection, .trait]) { issue in
       XCTContext.runActivity(named: "\(screen): \(issue.compactDescription) \(issue.element?.debugDescription ?? "")") { _ in }
       print("AUDIT \(screen): \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
