@@ -14,3 +14,6 @@
   browser). CI runs the same, then builds the Android app and plays levels on an emulator (`docs/CI.md`).
 - After changing the game, `npm run android:sync` copies it into the Android project. After changing
   Wren's art, `node tools/make-icons.cjs` redraws the app icon and splash.
+- `ios/` is the native iPhone and iPad app (`docs/IOS.md`). It gets its levels, words, art and sounds from here: after changing
+  any of them, run `tools/ios-export.mjs`, `ios-art.mjs`, `ios-board.mjs` and `ios-sounds.mjs` and commit what they write. A rule
+  that changes in `src/` changes in `ios/GlimmerKit` too, and `swift test` there compares the two.
