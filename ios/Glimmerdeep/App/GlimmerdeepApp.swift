@@ -45,7 +45,9 @@ final class Home: ObservableObject {
   func phaseChanged(_ phase: ScenePhase) {
     game.setActive(phase == .active)
     switch phase {
-    case .active: phone.wake()
+    case .active:
+      phone.wake()
+      Task { await shop.lookAgain() }
     case .background: phone.sleep()
     default: break
     }

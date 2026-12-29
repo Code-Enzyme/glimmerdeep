@@ -96,7 +96,10 @@ final class TitleClock {
 
 private struct StageKey: PreferenceKey {
   static let defaultValue = CGRect(x: 0, y: 0, width: 1, height: 1)
-  static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+  static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+    let next = nextValue()
+    if next != defaultValue { value = next }   // the views beside it have nothing to say
+  }
 }
 
 /// "Glimmerdeep, a lamplighter's field journal", on the title and the map.

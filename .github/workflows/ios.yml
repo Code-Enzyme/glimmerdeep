@@ -92,6 +92,16 @@ jobs:
           jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
             while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/${{ matrix.id }}-${name%%_*}.${file##*.}"; done
           ls shots
+      - name: Photos, in the log
+        if: always()
+        run: |
+          cd shots
+          for photo in *; do
+            # the App Store's stay full size, for tools/ios-store-art.cjs
+            case "$photo" in *-store-*) as=(-s formatOptions 88) ;; *every-picture*) as=(-s formatOptions 70 -Z 2600) ;; *) as=(-s formatOptions 60 -Z 900) ;; esac
+            sips -s format jpeg "${as[@]}" "$photo" --out /tmp/small.jpg > /dev/null 2>&1 || continue   # not a picture
+            base64 -b 4000 -i /tmp/small.jpg | sed "s/^/PHOTO ${photo%.*} /"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -35,8 +35,9 @@ struct LevelScreen: View {
             // the wait for a free hint counts down in the Hint button
             TimelineView(.periodic(from: .now, by: 20)) { _ in
               HStack(spacing: room.isNarrow ? 4 : room.isRoomy ? 12 : 6) {
-                ForEach(isLeft ? tools.reversed() : tools, id: \.self) { tool($0).frame(maxWidth: 132) }
+                ForEach(isLeft ? tools.reversed() : tools, id: \.self) { tool($0, fillsRow: true).frame(maxWidth: 132) }
               }
+              .fixedSize(horizontal: false, vertical: true)   // all as tall as the tallest
             }
           }
           .padding(.horizontal, room.isNarrow ? 5 : 8).padding(.vertical, room.isRoomy ? 12 : 8)
@@ -46,6 +47,7 @@ struct LevelScreen: View {
       }
     }
     .background { Color.plumDeep.ignoresSafeArea() }
+    .accessibilityElement(children: .contain)   // without it, iOS 16 gives no button on this screen a place
     .accessibilityAction(.magicTap) { play.ask(.lantern) }
     .accessibilityAction(.escape) { game.leaveCavern() }
   }
@@ -79,7 +81,7 @@ struct LevelScreen: View {
   }
 
   private var counter: some View {
-    CounterTag(number: "\(play.moves)", text: play.level.par.map { "/\($0)" } ?? "")
+    CounterTag(number: "\(play.moves)", text: play.level.par.map { " / par \($0)" } ?? " moves")
       .accessibilityElement(children: .ignore).accessibilityLabel(play.counterLabel).accessibilityIdentifier("counter")
   }
 
@@ -115,7 +117,7 @@ struct LevelScreen: View {
       .accessibilityLabel("Step \(direction.word)").accessibilityIdentifier("arrow-\(direction.word)")
   }
 
-  @ViewBuilder private func tool(_ button: LevelPlay.Button) -> some View {
+  @ViewBuilder private func tool(_ button: LevelPlay.Button, fillsRow: Bool = false) -> some View {
     let isOff = !play.isEnabled(button)
     let pulses = play.pulsing.contains(button)
     let isCoached = play.coached == button && !pulses
@@ -125,7 +127,7 @@ struct LevelScreen: View {
       BarLabel(icon: words.icon, word: words.short, note: button == .hint ? play.hintLabel.short : nil)
         .modifier(Thinking(isOn: button == .hint && play.isThinking))
     }
-    .buttonStyle(BarButton(isOff: isOff, ring: ring, shape: button == .restart || button == .lantern ? .smallToo : .small, minHeight: room.isShort ? 58 : room.isRoomy ? 76 : 64))
+    .buttonStyle(BarButton(isOff: isOff, ring: ring, shape: button == .restart || button == .lantern ? .smallToo : .small, minHeight: room.isShort ? 58 : room.isRoomy ? 76 : 64, fillsRow: fillsRow))
     .modifier(Pulse(color: isCoached ? .coach : .amber, isOn: pulses || isCoached))
     .off(isOff)
     .accessibilityElement(children: .ignore).accessibilityLabel(words.spoken).accessibilityAddTraits(.isButton)

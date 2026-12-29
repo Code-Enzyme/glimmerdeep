@@ -56,7 +56,7 @@ jobs:
         run: |
           cd shots
           for photo in *; do
-            sips -s format jpeg -s formatOptions 60 -Z 900 "$photo" --out /tmp/small.jpg > /dev/null
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$photo" --out /tmp/small.jpg > /dev/null 2>&1 || continue   # not a picture
             base64 -b 4000 -i /tmp/small.jpg | sed "s/^/PHOTO ${photo%.*} /"
           done
       - uses: actions/upload-artifact@v4

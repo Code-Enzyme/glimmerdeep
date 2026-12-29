@@ -1,6 +1,6 @@
 // node tools/ios-store-art.cjs <folder>  -> the App Store's screenshots under ios/AppStore/en-US/screenshots, each under a
 // caption (tools/store-captions.mjs). <folder> holds the photos that ios/GlimmerdeepUITests/StoreShots.swift took: the
-// "screenshots" artifact of an iOS run (docs/IOS.md). iPhone 6.9-inch and iPad 13-inch; the App Store makes the others from these.
+// "screenshots" artifacts of an iOS run, or the JPEGs in its log (docs/IOS.md). iPhone 6.9-inch and iPad 13-inch; the App Store makes the others from these.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -19,8 +19,9 @@ const DEVICES = { iphone: { width: 1320, height: 2868, corner: 120 }, ipad: { wi
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     fs.mkdirSync(path.join(OUT, device), { recursive: true });
     for (const [name, caption] of Object.entries(CAPTIONS)) {
-      const file = path.join(from, `${device}-store-${name}.png`);
-      const src = `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`;
+      const file = ['png', 'jpg'].map((type) => path.join(from, `${device}-store-${name}.${type}`)).find((f) => fs.existsSync(f));
+      if (!file) throw new Error(`no photo of ${name} on ${device} in ${from}`);
+      const src = `data:image/${file.endsWith('png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(file).toString('base64')}`;
       const band = Math.round(height * CAPTION_SHARE);
       await page.setContent(`<!doctype html><style>
         body { margin: 0; width: ${width}px; height: ${height}px; overflow: hidden; display: flex; flex-direction: column; align-items: center;

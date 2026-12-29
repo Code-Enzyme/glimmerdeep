@@ -32,6 +32,13 @@ final class AppStoreFront: GlimmerPlay.Storefront {
     take(left)
   }
 
+  /// Called when the player comes back to the app: a refund, or a purchase elsewhere, may have been missed meanwhile.
+  func lookAgain() async {
+    guard updates != nil else { return }
+    await loadProducts()
+    await takeOwned()
+  }
+
   private func loadProducts() async {
     guard products.count < Goods.allCases.count else { return }
     for product in (try? await StoreKit.Product.products(for: Goods.allCases.map(\.rawValue))) ?? [] {

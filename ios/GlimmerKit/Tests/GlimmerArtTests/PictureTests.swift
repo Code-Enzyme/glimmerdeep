@@ -43,6 +43,15 @@ import Testing
     #expect(small.count == cavern.width * cavern.height && small.filter { $0.thing != nil }.count >= 8)
   }
 
+  @Test func paperGrainIsAsFineOnTheCaveBehindTheBoardAsOnATile() throws {
+    // a tile 64 pixels wide shows a speck of grain on each pixel; the cave is a whole screen wide, and its specks are no larger
+    #expect(book.grainScale(of: try #require(book["W21.\(content.lanterns[0].id)"]), pixels: 64) == 1)
+    for shape in ["tall", "square", "wide"] {
+      let cave = try #require(book["backdrop.\(shape)"])
+      for pixels in [640, 1170, 1400] { #expect(book.grainScale(of: cave, pixels: pixels) == 2) }
+    }
+  }
+
   @Test func everyScreenPictureHasAName() {
     let accents = content.chapters.map(\.accent) + ["#7FA8FF", "#F2C46D"]
     for style in content.lanterns {

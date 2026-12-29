@@ -135,7 +135,7 @@ public final class Painter {
     }
     for _ in glowingBefore { context.restoreGState() }
     context.restoreGState()
-    stamp(picture.grain, on: context, base: base, width: width, height: height)
+    stamp(picture.grain, on: context, scale: book.grainScale(of: id, pixels: pixels), width: width, height: height)
     guard let image = context.makeImage() else { return nil }
     return Painted(image: image, margin: Double(margin / size))
   }
@@ -178,14 +178,14 @@ public final class Painter {
 
   // MARK: Paper grain
 
-  private func stamp(_ grain: ArtBook.Grain, on context: CGContext, base: CGAffineTransform, width: Int, height: Int) {
+  private func stamp(_ grain: ArtBook.Grain, on context: CGContext, scale: Double, width: Int, height: Int) {
     guard grain.amount > 0, let tile = grainTile() else { return }
     context.saveGState()
     defer { context.restoreGState() }
     context.setBlendMode(.sourceAtop)
     context.setAlpha(grain.amount)
     context.interpolationQuality = .low
-    let step = CGFloat(Grains.side) * max(1, base.a / 64)
+    let step = CGFloat(Double(Grains.side) * scale)
     var y = CGFloat(height) - step - grain.y * step
     while y > -step {
       var x = grain.x * step

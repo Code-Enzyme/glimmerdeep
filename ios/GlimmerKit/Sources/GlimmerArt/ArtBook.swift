@@ -71,6 +71,8 @@ public struct ArtBook: Sendable {
   private let names: [String: ID]
   private let colors: [RGBA]
   private let words: [Int16]
+  /// The pictures that are not a tile but a whole screen wide.
+  private let screens: Set<ID>
 
   public init(_ data: Data) throws {
     var reader = Reader(bytes: [UInt8](data))
@@ -98,7 +100,11 @@ public struct ArtBook: Sendable {
     self.pictures = pictures
     self.names = names
     self.words = words
+    screens = Set(names.filter { $0.key.hasPrefix("backdrop.") }.values)
   }
+
+  /// How many pixels a speck of paper grain covers in a picture painted `pixels` wide.
+  func grainScale(of id: ID, pixels: Int) -> Double { screens.contains(id) ? 2 : max(1, Double(pixels) / 64) }
 
   public subscript(name: String) -> ID? { names[name] }
 

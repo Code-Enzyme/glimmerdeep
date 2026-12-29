@@ -162,6 +162,8 @@ struct BarButton: ButtonStyle {
   var ring: Color?
   var shape = Wobble.small
   var minHeight = 64.0
+  /// As tall as the row it stands in.
+  var fillsRow = false
 
   func makeBody(configuration: Configuration) -> some View {
     let isDown = configuration.isPressed && !isOff
@@ -169,7 +171,7 @@ struct BarButton: ButtonStyle {
       .foregroundColor(look.light(.paperText))
       .opacity(isOff ? (look.isContrast ? 0.6 : 0.42) : 1)
       .padding(.horizontal, 2).padding(.vertical, 6)
-      .frame(maxWidth: .infinity, minHeight: minHeight)
+      .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: fillsRow ? .infinity : nil)
       .background {
         if isOff {
           shape.strokeBorder(look.light(.plumLine), style: StrokeStyle(lineWidth: 2, dash: [5, 4]))

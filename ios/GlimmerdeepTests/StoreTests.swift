@@ -71,6 +71,17 @@ final class StoreTests: XCTestCase {
     let bought = try XCTUnwrap(session.allTransactions().first)
     try session.refundTransaction(identifier: bought.identifier)
     for _ in 0..<50 where game.save.shop.full { try await Task.sleep(for: .milliseconds(100)) }
+    // iOS 16 may not say so while the app runs; the app looks again whenever the player comes back to it
+    if #unavailable(iOS 17) { await shop.lookAgain() }
+    XCTAssertFalse(game.save.shop.full)
+  }
+
+  func testARefundWhileThePlayerWasAwayIsSeenOnComingBack() async throws {
+    await game.buy(.fullExpedition)
+    let bought = try XCTUnwrap(session.allTransactions().first)
+    try session.refundTransaction(identifier: bought.identifier)
+    try await Task.sleep(for: .seconds(1))
+    await shop.lookAgain()
     XCTAssertFalse(game.save.shop.full)
   }
 
