@@ -45,7 +45,8 @@ jobs:
       - name: Build
         run: |
           xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || {
+            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || {
               grep -E "error:" build.log | sort -u | head -80
               tail -30 build.log
               exit 1
@@ -56,10 +57,10 @@ jobs:
           runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
           echo "$runtime"
           make() { echo "$1=$(xcrun simctl create "$1" "com.apple.CoreSimulator.SimDeviceType.$2" "$runtime")" >> "$GITHUB_ENV"; }
-          make IPHONE iPhone-17-Pro
+          make IPHONE iPhone-17-Pro-Max
           make SMALL iPhone-SE-3rd-generation
           make IPAD iPad-Pro-13-inch-M4-8GB
-      - name: iPhone 17 Pro
+      - name: iPhone 17 Pro Max
         run: $TEST -destination "id=$IPHONE" -resultBundlePath iphone.xcresult
       - name: iPhone SE
         if: always() && env.IPAD != ''

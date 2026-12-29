@@ -39,8 +39,8 @@ public final class Game: ObservableObject {
     public var isLast: Bool { index == pages.count - 1 }
   }
 
-  public static let dailyAccent = "#F2C46D"
-  public static let gardenAccent = "#7FA8FF"
+  public nonisolated static let dailyAccent = "#F2C46D"
+  public nonisolated static let gardenAccent = "#7FA8FF"
   static let newsShown = 6
 
   public let content: GameContent

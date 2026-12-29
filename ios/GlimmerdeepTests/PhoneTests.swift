@@ -56,6 +56,28 @@ final class PhoneTests: XCTestCase {
     add(attachment)
   }
 
+  /// How long a cavern keeps the player waiting: its first frame paints everything on the board.
+  func testTheFirstFrameOfABoardIsQuick() throws {
+    let content = GameContent.shared
+    for id in ["1-1", "4-10", "7-19"] {
+      let level = try XCTUnwrap(content.level(id: id))
+      let scene = DrawingScene(size: CGSize(width: 393, height: 560))
+      scene.density = 3
+      let stage = Stage()
+      stage.setLevel(try Session(level).state, accent: "#5FBFA8")
+      stage.resize(width: 393, height: 560)
+      scene.draw = { _, now in stage.frame(at: now * 1000) }
+      Gallery.shared.forgetAll()
+      let start = ProcessInfo.processInfo.systemUptime
+      scene.update(1)
+      let first = ProcessInfo.processInfo.systemUptime - start
+      for i in 0..<60 { scene.update(1 + Double(i) / 60) }
+      let rest = (ProcessInfo.processInfo.systemUptime - start - first) / 60
+      print("FIRST FRAME \(id): \(Int(first * 1000)) ms, then \(Int(rest * 1_000_000)) us a frame")
+      XCTAssertLessThan(first, 1.5, id)
+    }
+  }
+
   func testTheFontsAreOnThePhone() {
     for name in ["Georgia", "Georgia-Bold", "Georgia-Italic", "Georgia-BoldItalic", "Verdana", "Verdana-Bold"] {
       XCTAssertNotNil(UIFont(name: name, size: 12), name)

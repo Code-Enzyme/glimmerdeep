@@ -32,7 +32,7 @@ After changing levels, words, art or sounds in `src/`, run the exporters and com
 words or sounds here are older than the web game's (`--check`).
 
 `.github/workflows/ios.yml` runs all of this on a Mac for every push that touches it: the package's tests, then the app on an
-iPhone 17 Pro, an iPhone SE and a 13-inch iPad. The screenshots are among the run's artifacts.
+iPhone 17 Pro Max, an iPhone SE and a 13-inch iPad. The screenshots are among the run's artifacts.
 
 ## Different on purpose
 

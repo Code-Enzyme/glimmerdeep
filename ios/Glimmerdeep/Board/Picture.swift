@@ -13,8 +13,10 @@ final class Gallery {
   private init() {
     cleaner = NotificationCenter.default.addObserver(
       forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
-    ) { _ in MainActor.assumeIsolated { Gallery.shared.painter.forgetAll() } }
+    ) { _ in MainActor.assumeIsolated { Gallery.shared.forgetAll() } }
   }
+
+  func forgetAll() { painter.forgetAll() }
 
   /// A picture painted for `width` points across.
   func image(_ name: String, width: Double, scale: Double) -> CGImage? {
