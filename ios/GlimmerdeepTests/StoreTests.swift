@@ -1,0 +1,83 @@
+import GlimmerCore
+import GlimmerPlay
+import StoreKitTest
+import XCTest
+
+@testable import Glimmerdeep
+
+/// Real purchases against Xcode's own App Store.
+@MainActor
+final class StoreTests: XCTestCase {
+  private var session: SKTestSession!
+  private var game: Game!
+  private var shop: AppStoreFront!
+
+  override func setUp() async throws {
+    session = try SKTestSession(configurationFileNamed: "Glimmerdeep")
+    session.resetToDefaultState()
+    session.disableDialogs = true
+    session.clearTransactions()
+    game = Game(device: Phone(file: SaveFile("StoreTests")))
+    shop = AppStoreFront(game: game)
+    game.connect(shop)
+    await shop.open()
+  }
+
+  override func tearDown() async throws { session.clearTransactions() }
+
+  func testPricesComeFromTheAppStore() {
+    XCTAssertEqual(shop.prices[.fullExpedition], "$4.99")
+    XCTAssertEqual(shop.prices[.glimmerJar], "$0.99")
+    XCTAssertTrue(game.canBuyJar)
+    XCTAssertTrue(game.canTapFull)
+  }
+
+  func testTheFullExpeditionIsBoughtAndComesBackOnAnotherDevice() async throws {
+    await game.buy(.fullExpedition)
+    XCTAssertTrue(game.save.shop.full, game.shopNote)
+
+    // another device, the same Apple account: found at the start, without tapping Restore
+    let other = Game(device: Phone(file: SaveFile("StoreTests-other")))
+    let otherShop = AppStoreFront(game: other)
+    other.connect(otherShop)
+    await otherShop.open()
+    XCTAssertTrue(other.save.shop.full)
+  }
+
+  func testAJarIsGrantedOnce() async throws {
+    let before = game.save.shop.glimmer
+    await game.buy(.glimmerJar)
+    XCTAssertEqual(game.save.shop.glimmer, before + Shop.jarGlimmer, game.shopNote)
+
+    // the App Store has let go of it, and a second look grants nothing more
+    try await Task.sleep(for: .seconds(1))
+    await AppStoreFront(game: game).open()
+    XCTAssertEqual(game.save.shop.glimmer, before + Shop.jarGlimmer)
+  }
+
+  func testAJarInterruptedBeforeItWasSavedComesBack() async throws {
+    let before = game.save.shop.glimmer
+    // bought, and the app dies before the game hears of it
+    let transaction = try await session.buyProduct(identifier: "glimmer_10")
+    XCTAssertEqual(transaction.productID, "glimmer_10")
+    await AppStoreFront(game: game).open()
+    XCTAssertEqual(game.save.shop.glimmer, before + Shop.jarGlimmer)
+  }
+
+  func testARefundLocksTheFullExpeditionAgain() async throws {
+    await game.buy(.fullExpedition)
+    XCTAssertTrue(game.save.shop.full, game.shopNote)
+    let bought = try XCTUnwrap(session.allTransactions().first)
+    try session.refundTransaction(identifier: bought.identifier)
+    for _ in 0..<50 where game.save.shop.full { try await Task.sleep(for: .milliseconds(100)) }
+    XCTAssertFalse(game.save.shop.full)
+  }
+
+  func testAPurchaseThatFailsSaysSo() async throws {
+    session.failTransactionsEnabled = true
+    await game.buy(.glimmerJar)
+    session.failTransactionsEnabled = false
+    XCTAssertFalse(game.shopNote.isEmpty)
+    XCTAssertEqual(game.save.shop.glimmer, Shop.startGlimmer)
+  }
+}

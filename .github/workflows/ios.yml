@@ -1,0 +1,78 @@
+name: iOS
+
+# The native iPhone and iPad version in ios/ (docs/IOS.md). Runs when it, or the game it is made from, changes.
+on:
+  push:
+    paths: ['ios/**', 'src/**', 'tools/ios-*', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    name: Rules and drawings
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Levels and words are the web game's
+        run: node tools/ios-export.mjs --check
+      - name: Sounds are the web game's
+        run: node tools/ios-sounds.mjs --check
+      - name: Swift tests
+        run: swift test
+        working-directory: ios/GlimmerKit
+
+  app:
+    name: App on ${{ matrix.device }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: iPhone 17 Pro, type: iPhone-17-Pro, id: iphone }
+          - { device: iPhone SE, type: iPhone-SE-3rd-generation, id: iphone-se }
+          - { device: iPad Pro 13-inch, type: iPad-Pro-13-inch-M4-8GB, id: ipad }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the simulator
+        run: |
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
+          udid=$(xcrun simctl create test "com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}" "$runtime")
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "id=$UDID" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
+      - name: Test
+        run: |
+          xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "id=$UDID" \
+            -derivedDataPath build -resultBundlePath result.xcresult
+      - name: Collect the screenshots
+        if: always()
+        run: |
+          [ -d result.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path result.xcresult --output-path raw
+          mkdir -p shots
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
+            while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/${{ matrix.id }}-${name%%_*}.${file##*.}"; done
+          ls shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.id }}
+          path: shots
+          if-no-files-found: ignore
