@@ -35,24 +35,36 @@ jobs:
 
   # Built once, then tested on one simulator after another: Macs are few, so one job keeps the queue short.
   app:
-    name: App
-    # An Intel Mac: GitHub is short of Apple silicon ones, and has dropped this job for want of one.
-    runs-on: macos-26-intel
+    name: App (${{ matrix.mac }})
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
     env:
       TEST: xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build
     steps:
       - uses: actions/checkout@v4
       - name: Build
+        timeout-minutes: 12
         run: |
+          set -o pipefail
           xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO \
-            -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || {
-              grep -E "error:" build.log | sort -u | head -80
+            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO -showBuildTimingSummary \
+            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done > build.log || {
+              grep -E "error:" build.log | cut -d' ' -f2- | sort -u | head -80
               tail -30 build.log
               exit 1
             }
-          grep -E "^/.*warning:" build.log | sort -u | head -60 || true
+          grep -E "^[0-9:]+ /.*warning:" build.log | cut -d' ' -f2- | sort -u | head -60 || true
+          grep -A40 "Build Timing Summary" build.log || true
+      - name: Where the build stopped
+        if: failure() || cancelled()
+        run: |
+          tail -5 build.log | cut -c1-400
+          cut -c1-160 build.log | grep -E "^[0-9:]+ [A-Z][A-Za-z]+ " | tail -60
+          ps -Ao etime,time,command | grep -E "swift-frontend|actool|ibtoold|xcodebuild|clang" | cut -c1-200 | head -20
       - name: Make the simulators
         run: |
           runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
@@ -87,6 +99,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.mac }}
           path: shots
           if-no-files-found: ignore
