@@ -51,6 +51,14 @@ jobs:
           jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
             while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/oldest-${name%%_*}.${file##*.}"; done
           ls shots
+      - name: Small copies, in the log
+        if: always()
+        run: |
+          cd shots
+          for photo in *; do
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$photo" --out /tmp/small.jpg > /dev/null
+            base64 -b 4000 -i /tmp/small.jpg | sed "s/^/PHOTO ${photo%.*} /"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
