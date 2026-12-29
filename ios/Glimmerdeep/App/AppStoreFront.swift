@@ -5,7 +5,7 @@ import StoreKit
 /// The App Store, through StoreKit 2. Every purchase is checked by StoreKit, handed to the game, and only finished once
 /// the game has written it down, so one that was interrupted comes back at the next start.
 @MainActor
-final class AppStoreFront: Storefront {
+final class AppStoreFront: GlimmerPlay.Storefront {
   typealias Goods = GlimmerCore.Product
 
   private unowned let game: Game

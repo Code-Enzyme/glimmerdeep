@@ -9,17 +9,17 @@ struct RootView: View {
   @ScaledMetric(relativeTo: .body) private var phoneScale = 1.0
 
   var body: some View {
-    GeometryReader { space in
-      ZStack {
-        Color.plumDeep.ignoresSafeArea()
-        screen.accessibilityHidden(hasSheet)
-        SheetHost(game: game)
+    ZStack {
+      Color.plumDeep.ignoresSafeArea()
+      GeometryReader { space in
+        screen.accessibilityHidden(hasSheet).environment(\.room, Room(width: space.size.width, height: space.size.height))
       }
-      .environment(\.room, Room(width: space.size.width, height: space.size.height))
-      .environment(\.look, look)
-      .tracking(look.tracking)
-      .background { KeyCatcher(isListening: game.sheet != .code) { game.handle($0) } }
+      .ignoresSafeArea(.keyboard)   // only a sheet makes way for the keyboard
+      SheetHost(game: game)
     }
+    .environment(\.look, look)
+    .tracking(look.tracking)
+    .background { KeyCatcher(isListening: game.sheet != .code) { game.handle($0) } }
     // the few system controls, such as the text field's cursor, follow the lantern
     .tint(.amber)
     .dynamicTypeSize(.large)   // sizes grow through `look.scale`, which knows what may grow

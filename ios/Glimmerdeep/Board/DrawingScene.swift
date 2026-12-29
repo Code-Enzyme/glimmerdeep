@@ -23,13 +23,13 @@ final class DrawingScene: SKScene {
     var width, height, margin: Double
   }
 
-  private final class SpriteSlot {
+  @MainActor private final class SpriteSlot {
     let node = SKSpriteNode()
     var shown: Sprite?
     var height = 0.0
   }
 
-  private final class ShapeSlot {
+  @MainActor private final class ShapeSlot {
     let node = SKShapeNode()
     var shown: Shape?
     var height = 0.0

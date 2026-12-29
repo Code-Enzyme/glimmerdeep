@@ -22,7 +22,10 @@ final class SoundPlayer: NSObject {
     super.init()
     guard let url = Bundle.main.url(forResource: "sounds", withExtension: "json"), let data = try? Data(contentsOf: url),
       let sheet = try? JSONDecoder().decode(SoundSheet.self, from: data)
-    else { return assertionFailure("the sound sheet is missing") }
+    else {
+      assertionFailure("the sound sheet is missing")
+      return
+    }
     desk = SoundDesk(sheet: sheet)
     let center = NotificationCenter.default
     center.addObserver(self, selector: #selector(outputChanged), name: .AVAudioEngineConfigurationChange, object: engine)

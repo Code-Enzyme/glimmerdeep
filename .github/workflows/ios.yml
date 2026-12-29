@@ -49,6 +49,7 @@ jobs:
       - name: Make the simulator
         run: |
           runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
+          echo "$runtime"
           udid=$(xcrun simctl create test "com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}" "$runtime")
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
@@ -56,7 +57,12 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "id=$UDID" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
+            -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || {
+              grep -E "error:|warning: .*(concurrency|deprecated)" build.log | sort -u | head -80
+              tail -30 build.log
+              exit 1
+            }
+          grep -E "^/.*warning:" build.log | sort -u | head -60 || true
       - name: Test
         run: |
           xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "id=$UDID" \
