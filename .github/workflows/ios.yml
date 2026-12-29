@@ -57,6 +57,32 @@ jobs:
           path: products.tgz
           retention-days: 3
 
+  release:
+    name: The App Store build
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build it for a real iPhone, unsigned
+        timeout-minutes: 20
+        run: |
+          xcodebuild archive -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS" \
+            -archivePath Glimmerdeep.xcarchive CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -80
+              tail -30 build.log
+              exit 1
+            }
+          grep -E "^/.*warning:" build.log | sort -u | head -60 || true
+      - name: What is inside
+        run: |
+          app=Glimmerdeep.xcarchive/Products/Applications/Glimmerdeep.app
+          du -sh "$app"
+          plutil -p "$app/Info.plist"
+          lipo -archs "$app/Glimmerdeep"
+          # the ways tests start the app must not be in it
+          if strings "$app/Glimmerdeep" | grep GLIMMER_; then echo "test switches in the App Store build"; exit 1; fi
+          for file in PrivacyInfo.xcprivacy Assets.car sounds.flac; do test -f "$app/$file"; done
+          for key in UILaunchScreen UIApplicationSceneManifest ITSAppUsesNonExemptEncryption MinimumOSVersion; do plutil -extract "$key" xml1 -o /dev/null "$app/Info.plist"; done
+
   app:
     name: ${{ matrix.name }}
     needs: build

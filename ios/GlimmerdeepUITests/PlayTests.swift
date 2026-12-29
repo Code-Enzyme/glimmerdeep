@@ -104,6 +104,7 @@ final class PlayTests: XCTestCase {
     XCTAssertTrue(button("result-next").waitForExistence(timeout: 10), "five steps east light First Light")
     pause(1)
     photo("06-result")
+    for name in ["result-next", "result-map"] { XCTAssertGreaterThan(button(name).frame.width, 70, "\(name) has room for its word") }
     audit("result")
     tap("result-next")
     XCTAssertTrue(board.waitForExistence(timeout: 10))
@@ -164,6 +165,30 @@ final class PlayTests: XCTestCase {
       pause(1)
       photo("24-map-wide")
       XCUIDevice.shared.orientation = .portrait
+    }
+  }
+
+  /// A folding iPhone, shut and open: the app is given windows of those sizes on an iPad.
+  func testTheFoldingPhone() throws {
+    guard isPad else { throw XCTSkip("needs a screen larger than a phone's") }
+    for (name, size) in [("shut", "466x678"), ("open", "669x951"), ("open-wide", "951x669")] {
+      app.launchEnvironment["GLIMMER_SIZE"] = size
+      launch(lit: chapters(1...2), full: true, settings: "\"arrows\":true,\"tutorials\":false")
+      photo("60-fold-\(name)-title")
+      tap("play")
+      pause(1)
+      photo("60-fold-\(name)-map")
+      tap("next")
+      XCTAssertTrue(board.waitForExistence(timeout: 10))
+      pause(1)
+      photo("60-fold-\(name)-cavern")
+      let edges = size.split(separator: "x").compactMap { Double($0) }
+      let window = app.windows.firstMatch.frame
+      let room = CGRect(x: window.midX - edges[0] / 2, y: window.midY - edges[1] / 2, width: edges[0], height: edges[1]).insetBy(dx: -1, dy: -1)
+      for id in ["tool-undo", "tool-hint", "arrow-north", "arrow-south", "arrow-east"] {
+        XCTAssertTrue(room.contains(button(id).frame), "\(id) is inside the \(name) phone: \(button(id).frame) in \(room)")
+      }
+      app.terminate()
     }
   }
 

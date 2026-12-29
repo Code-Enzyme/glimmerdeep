@@ -19,7 +19,7 @@ struct TitleScreen: View {
       // one picture behind the whole screen, so that its glow never meets an edge
       picture.ignoresSafeArea().accessibilityHidden(true)
       VStack(spacing: 0) {
-        Color.clear.contentShape(Rectangle())
+        Color.clear
           .background { GeometryReader { box in Color.clear.preference(key: StageKey.self, value: box.frame(in: .global)) } }
           .accessibilityHidden(true)
         GameTitle(size: room.isRoomy ? 64 : room.isShort ? 40 : 48).padding(.horizontal, 16)

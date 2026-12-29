@@ -47,7 +47,7 @@ struct LevelScreen: View {
       }
     }
     .background { Color.plumDeep.ignoresSafeArea() }
-    .accessibilityElement(children: .contain)   // without it, iOS 16 gives no button on this screen a place
+    .accessibilityElement(children: .contain)
     .accessibilityAction(.magicTap) { play.ask(.lantern) }
     .accessibilityAction(.escape) { game.leaveCavern() }
   }
@@ -127,7 +127,7 @@ struct LevelScreen: View {
       BarLabel(icon: words.icon, word: words.short, note: button == .hint ? play.hintLabel.short : nil)
         .modifier(Thinking(isOn: button == .hint && play.isThinking))
     }
-    .buttonStyle(BarButton(isOff: isOff, ring: ring, shape: button == .restart || button == .lantern ? .smallToo : .small, minHeight: room.isShort ? 58 : room.isRoomy ? 76 : 64, fillsRow: fillsRow))
+    .buttonStyle(BarButton(isOff: isOff, ring: ring, shape: button == .restart || button == .lantern ? .smallToo : .small, minHeight: room.isShort ? 58 : room.isRoomy && room.height > 700 ? 76 : 64, fillsRow: fillsRow))
     .modifier(Pulse(color: isCoached ? .coach : .amber, isOn: pulses || isCoached))
     .off(isOff)
     .accessibilityElement(children: .ignore).accessibilityLabel(words.spoken).accessibilityAddTraits(.isButton)

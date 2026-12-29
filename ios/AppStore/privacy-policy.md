@@ -8,7 +8,7 @@ Glimmerdeep is a puzzle game made by Code Enzyme. This page is about its iPhone 
 
 ## What the game keeps
 
-The game keeps your progress on your device: the caverns you have lit and your best moves, star moss, the critters you have sketched, the story pages you have read, your settings, the caverns you make in the Workshop, how many Glimmer you have, and the tester notes (how many times you opened, lit, undid, restarted and asked for a hint in each cavern, and roughly how long you spent there).
+The game keeps your progress on your device: the caverns you have lit and your best moves, star moss, the critters you have sketched, the story pages you have read, your settings, the caverns you make in the Workshop, how many Glimmer you have, and the play notes (how many times you opened, lit, undid, restarted and asked for a hint in each cavern, and roughly how long you spent there).
 
 There are no accounts, no server, no analytics, no advertising and no tracking. The game does not read your contacts, photos, location or anything else on your device, and it does not send your progress or anything about you to us or to anyone else.
 
@@ -22,7 +22,7 @@ The Full Expedition and Glimmer jars are sold through the App Store. Apple takes
 
 ## Things you choose to share
 
-A Workshop share code holds the cavern itself, and nothing else. Tester notes stay on your device until you copy them. Either one goes only where you send it yourself; the game never sends them.
+A Workshop share code holds the cavern itself, and nothing else. Play notes stay on your device until you copy them. Either one goes only where you send it yourself; the game never sends them.
 
 Board talk hands the words it speaks to your device's own voice, the same way any app that talks does.
 
@@ -36,4 +36,4 @@ If this policy changes, the new version will be posted at this same address, wit
 
 ## Contact
 
-For questions about this policy, write to the support address on Glimmerdeep's App Store page.
+For questions about this policy, write to app.dev@codeenzyme.com.

@@ -1,5 +1,5 @@
 // node tools/ios-store-art.cjs <folder>  -> the App Store's screenshots under ios/AppStore/en-US/screenshots, each under a
-// caption (tools/store-captions.mjs). <folder> holds the photos that ios/GlimmerdeepUITests/StoreShots.swift took: the
+// caption (tools/ios-store-captions.mjs). <folder> holds the photos that ios/GlimmerdeepUITests/StoreShots.swift took: the
 // "screenshots" artifacts of an iOS run, or the JPEGs in its log (docs/IOS.md). iPhone 6.9-inch and iPad 13-inch; the App Store makes the others from these.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -12,7 +12,7 @@ const DEVICES = { iphone: { width: 1320, height: 2868, corner: 120 }, ipad: { wi
 (async () => {
   const from = process.argv[2];
   if (!from) throw new Error('say which folder holds the photos');
-  const { CAPTIONS, CAPTION_SHARE } = await import(pathToFileURL(path.join(__dirname, 'store-captions.mjs')).href);
+  const { CAPTIONS, CAPTION_SHARE, inFullExpedition, PAID_NOTE } = await import(pathToFileURL(path.join(__dirname, 'ios-store-captions.mjs')).href);
   const browser = await chromium.launch();
   let n = 0;
   for (const [device, { width, height, corner }] of Object.entries(DEVICES)) {
@@ -26,10 +26,11 @@ const DEVICES = { iphone: { width: 1320, height: 2868, corner: 120 }, ipad: { wi
       await page.setContent(`<!doctype html><style>
         body { margin: 0; width: ${width}px; height: ${height}px; overflow: hidden; display: flex; flex-direction: column; align-items: center;
           background: radial-gradient(circle ${height * 0.8}px at 50% 0, #4A3563, #2B1E3A 50%, #120C1C); }
-        h1 { flex: none; height: ${band}px; margin: 0; padding: 0 60px; box-sizing: border-box; display: grid; place-items: center; text-align: center;
+        h1 { flex: none; height: ${band}px; margin: 0; padding: 0 60px; box-sizing: border-box; display: grid; place-content: center; justify-items: center; text-align: center;
           text-wrap: balance; color: #F4EAD5; font: 700 ${Math.round(width * 0.072)}px/1.16 Georgia, 'DejaVu Serif', serif; }
+        small { font: 400 ${Math.round(width * 0.034)}px/1.6 Georgia, 'DejaVu Serif', serif; color: #E4D5B6; }
         img { height: ${height - band - 40}px; border-radius: ${corner}px; border: 6px solid #6A5683; box-sizing: border-box; }
-      </style><h1>${caption}</h1><img src="${src}">`);
+      </style><h1><span>${caption}</span>${inFullExpedition.has(name) ? `<small>${PAID_NOTE}</small>` : ''}</h1><img src="${src}">`);
       await page.waitForFunction(() => document.images[0].complete && document.images[0].naturalWidth > 0);
       await page.screenshot({ path: path.join(OUT, device, `${name}.jpg`), type: 'jpeg', quality: 90 });
       n++;

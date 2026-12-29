@@ -12,7 +12,8 @@ struct RootView: View {
     ZStack {
       Color.plumDeep.ignoresSafeArea()
       GeometryReader { space in
-        screen.accessibilityHidden(hasSheet).environment(\.room, Room(width: space.size.width, height: space.size.height))
+        // a container of its own: without it, iOS 16 can lose the place of every button when one screen follows another
+        screen.accessibilityElement(children: .contain).accessibilityHidden(hasSheet).environment(\.room, Room(width: space.size.width, height: space.size.height))
       }
       .ignoresSafeArea(.keyboard)   // only a sheet makes way for the keyboard
       SheetHost(game: game)

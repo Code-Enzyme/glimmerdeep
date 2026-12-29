@@ -137,7 +137,8 @@ struct NewsSheet: View {
   }
 }
 
-/// The version, privacy, and tester notes to copy into feedback.
+/// The version, privacy, and play notes to copy into feedback. (The web game calls them tester notes; the App Store takes
+/// no test versions, so here they are not.)
 struct AboutSheet: View {
   @ObservedObject var game: Game
   @Environment(\.look) private var look
@@ -154,7 +155,7 @@ struct AboutSheet: View {
         if let privacy = Self.privacy {
           Link(destination: privacy) { Text("Privacy policy").font(look.sans(15, grows: true)).underline().frame(minHeight: 44) }.foregroundColor(.ink)
         }
-        Text("Tester notes").font(look.serif(17, bold: true, grows: true)).accessibilityAddTraits(.isHeader)
+        Text("Play notes").font(look.serif(17, bold: true, grows: true)).accessibilityAddTraits(.isHeader)
         words(played > 0 ? "\(played) \(played == 1 ? "cavern" : "caverns") played." : "None yet. Play a cavern first.")
         words(hasCopied ? "Copied." : "Copy them into your feedback. Nothing is sent.")
       }
@@ -163,7 +164,7 @@ struct AboutSheet: View {
         game.copyTesterNotes()
         hasCopied = true
       }
-      .buttonStyle(PaperButton(isOff: played == 0)).disabled(played == 0).accessibilityLabel("Copy tester notes")
+      .buttonStyle(PaperButton(isOff: played == 0)).disabled(played == 0).accessibilityLabel("Copy play notes")
       Button("Done") { game.dismissSheet() }.buttonStyle(PaperButton(kind: .primary)).accessibilityLabel("Close about")
     }
   }

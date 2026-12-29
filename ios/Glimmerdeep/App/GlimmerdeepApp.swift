@@ -10,6 +10,7 @@ struct GlimmerdeepApp: App {
   var body: some Scene {
     WindowGroup {
       RootView(game: home.game)
+        .frame(width: home.size?.width, height: home.size?.height)
         .statusBarHidden()
         .preferredColorScheme(.dark)
         .task { await home.shop.open() }
@@ -24,12 +25,15 @@ final class Home: ObservableObject {
   let game: Game
   let phone: Phone
   let shop: AppStoreFront
+  /// The whole window, unless a test asks for the size of another device.
+  let size: CGSize?
 
   init() {
     let options = LaunchOptions()
     let file = SaveFile(options.folder)
     phone = Phone(file: file)
     phone.today = options.today
+    size = options.size
     let info = Bundle.main.infoDictionary
     let version = AppVersion(
       version: info?["CFBundleShortVersionString"] as? String ?? "", build: info?["CFBundleVersion"] as? String ?? "")
@@ -55,12 +59,15 @@ final class Home: ObservableObject {
 }
 
 /// How tests start the app: with a save of their own, on a day of their own. A release build knows none of it.
+@MainActor
 struct LaunchOptions {
   var folder: String?
   var save: Save?
   var today: Date?
   /// A cavern to open at once.
   var level: String?
+  /// Width and height in points, such as 466x678.
+  var size: CGSize?
 
   init() {
     #if DEBUG
@@ -69,6 +76,8 @@ struct LaunchOptions {
     save = environment["GLIMMER_SAVE"].map { Save(json: Data($0.utf8)) }
     today = environment["GLIMMER_NOW"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
     level = environment["GLIMMER_LEVEL"]
+    let edges = (environment["GLIMMER_SIZE"] ?? "").split(separator: "x").compactMap { Double($0) }
+    if edges.count == 2 { size = CGSize(width: edges[0], height: edges[1]) }
     if environment["GLIMMER_TEST"] != nil { UIView.setAnimationsEnabled(false) }
     #endif
   }

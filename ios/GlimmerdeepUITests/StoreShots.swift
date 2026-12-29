@@ -51,8 +51,8 @@ final class StoreShots: XCTestCase {
   }
 
   func testCavern() {
-    launch(level: "3-8")
-    play("NWNNNNESSSENEESWWWSSNN")
+    launch(level: "1-18")
+    play("SSWSSWWWNESEENNESW")
     photo("1-cavern")
   }
 
@@ -89,11 +89,5 @@ final class StoreShots: XCTestCase {
     launch(level: "N-3")
     play("LWELWNNENZEELLSESNNW")
     photo("6-night-garden")
-  }
-
-  func testTitle() {
-    launch()
-    XCTAssertTrue(app.buttons["play"].firstMatch.waitForExistence(timeout: 30))
-    photo("7-title")
   }
 }

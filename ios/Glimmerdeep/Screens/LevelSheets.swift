@@ -59,7 +59,7 @@ struct ResultSheet: View {
       if let note = play.resultNote { SheetText(note, isItalic: true).padding(.top, 8) }
       HStack(spacing: 10) {
         if game.hasNext {
-          Button("Next level") { game.playNext() }.buttonStyle(PaperButton(kind: .primary)).layoutPriority(1).accessibilityIdentifier("result-next")
+          Button("Next level") { game.playNext() }.buttonStyle(PaperButton(kind: .primary)).accessibilityIdentifier("result-next")
         }
         Button("Replay") { game.replay() }.buttonStyle(PaperButton(kind: game.hasNext ? .plain : .primary)).accessibilityLabel("Replay this level")
         Button(play.origin == .map ? "Map" : "Back") { game.leaveCavern() }.buttonStyle(PaperButton())
