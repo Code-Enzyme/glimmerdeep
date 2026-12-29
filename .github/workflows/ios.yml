@@ -16,7 +16,7 @@ permissions:
 jobs:
   kit:
     name: Rules and drawings
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -33,52 +33,58 @@ jobs:
         run: swift test
         working-directory: ios/GlimmerKit
 
+  # Built once, then tested on one simulator after another: Macs are few, so one job keeps the queue short.
   app:
-    name: App on ${{ matrix.device }}
+    name: App
     runs-on: macos-26
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { device: iPhone 17 Pro, type: iPhone-17-Pro, id: iphone }
-          - { device: iPhone SE, type: iPhone-SE-3rd-generation, id: iphone-se }
-          - { device: iPad Pro 13-inch, type: iPad-Pro-13-inch-M4-8GB, id: ipad }
+    timeout-minutes: 90
+    env:
+      TEST: xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build
     steps:
       - uses: actions/checkout@v4
-      - name: Make the simulator
-        run: |
-          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
-          echo "$runtime"
-          udid=$(xcrun simctl create test "com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}" "$runtime")
-          echo "UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid"
       - name: Build
         run: |
-          set -o pipefail
-          xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "id=$UDID" \
-            -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || {
-              grep -E "error:|warning: .*(concurrency|deprecated)" build.log | sort -u | head -80
+          xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -80
               tail -30 build.log
               exit 1
             }
           grep -E "^/.*warning:" build.log | sort -u | head -60 || true
-      - name: Test
+      - name: Make the simulators
         run: |
-          xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "id=$UDID" \
-            -derivedDataPath build -resultBundlePath result.xcresult
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
+          echo "$runtime"
+          make() { echo "$1=$(xcrun simctl create "$1" "com.apple.CoreSimulator.SimDeviceType.$2" "$runtime")" >> "$GITHUB_ENV"; }
+          make IPHONE iPhone-17-Pro
+          make SMALL iPhone-SE-3rd-generation
+          make IPAD iPad-Pro-13-inch-M4-8GB
+      - name: iPhone 17 Pro
+        run: $TEST -destination "id=$IPHONE" -resultBundlePath iphone.xcresult
+      - name: iPhone SE
+        if: always() && env.IPAD != ''
+        run: |
+          xcrun simctl shutdown "$IPHONE" || true
+          $TEST -destination "id=$SMALL" -resultBundlePath small.xcresult -only-testing:GlimmerdeepUITests
+      - name: 13-inch iPad
+        if: always() && env.IPAD != ''
+        run: |
+          xcrun simctl shutdown "$SMALL" || true
+          $TEST -destination "id=$IPAD" -resultBundlePath ipad.xcresult -only-testing:GlimmerdeepUITests
       - name: Collect the screenshots
         if: always()
         run: |
-          [ -d result.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path result.xcresult --output-path raw
           mkdir -p shots
-          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
-            while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/${{ matrix.id }}-${name%%_*}.${file##*.}"; done
+          for device in iphone small ipad; do
+            [ -d $device.xcresult ] || continue
+            xcrun xcresulttool export attachments --path $device.xcresult --output-path raw-$device || continue
+            jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw-$device/manifest.json |
+              while IFS=$'\t' read -r file name; do cp "raw-$device/$file" "shots/$device-${name%%_*}.${file##*.}"; done
+          done
           ls shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-${{ matrix.id }}
+          name: screenshots
           path: shots
           if-no-files-found: ignore
