@@ -1,6 +1,8 @@
 // Writes what the iOS app shares with the web game, from the web game's own sources:
 //
 //   ios/GlimmerKit/Sources/GlimmerCore/Resources/game.json   every cavern and every word the app shows
+//   ios/GlimmerKit/Sources/GlimmerArt/Resources/art.bin       every picture, as the steps that paint it (tools/ios-art.mjs)
+//   ios/GlimmerKit/Tests/GlimmerArtTests/Fixtures/board.json  where the web game's board puts them (tools/ios-board.mjs)
 //   ios/GlimmerKit/Tests/GlimmerCoreTests/Fixtures/*.json     what src/ answers, for the Swift twin to match
 //
 // Run it after changing anything under src/: `node tools/ios-export.mjs`. `--check` writes nothing and fails when a
@@ -13,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { ACTIONS, parseLevel, step, terrainAt, beamPath } from '../src/engine.js';
 import { solve, lightRoute } from '../src/solver.js';
 import { CHAPTERS, LEVELS } from '../src/levels/index.js';
-import { NIGHT } from '../src/levels/night.js';
+import { NIGHT, GARDEN } from '../src/levels/night.js';
 import { DAILY } from '../src/levels/daily.js';
 import { STORY, NOTES } from '../src/ui/story.js';
 import { RULE_CARDS, cardKindAt } from '../src/ui/cards.js';
@@ -24,13 +26,19 @@ import { describeBoard, describeTurn, describeRefusal, describeBack } from '../s
 import { previewOf } from '../src/ui/preview.js';
 import { HintLadder, keyPiece, pieceText } from '../src/ui/hints.js';
 import { encodeCavern, decodeCavern } from '../src/ui/codes.js';
-import { cavernName, checkCavern } from '../src/ui/workshop.js';
+import { cavernName, checkCavern, TOOLS } from '../src/ui/workshop.js';
+import { PALETTE } from '../src/sprites.js';
+import { recordArt, packArt } from './ios-art.mjs';
+import { boardCases } from './ios-board.mjs';
 import { dayNumber, addDays, dayLabel, dateLabel, streakOf, dailyLevel } from '../src/ui/daily.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = join(root, 'ios/GlimmerKit');
 const RESOURCE = join(kit, 'Sources/GlimmerCore/Resources/game.json');
+const ART = join(kit, 'Sources/GlimmerArt/Resources/art.bin');
 const FIXTURES = join(kit, 'Tests/GlimmerCoreTests/Fixtures');
+const BOARD = join(kit, 'Tests/GlimmerArtTests/Fixtures/board.json');
+const DAILY_ACCENT = '#F2C46D';   // DAILY_CHAPTER in src/game.js
 
 // ---------------------------------------------------------------- game.json
 
@@ -251,8 +259,17 @@ if (trace > 0) {
   walk(all[i], engineCase(all[i], i).actions, (s, a) => console.log(`${a}: ${s ? `${positionLine(s)}\n   ${wordLines(s, all[i].par)}` : 'refused'}`));
 } else {
   const all = [...LEVELS, ...NIGHT, ...DAILY];
+  const accents = [...new Set([...CHAPTERS.map((c) => c.accent), GARDEN.accent, DAILY_ACCENT, PALETTE.amber])];
+  const book = await recordArt({ accents, lanterns: LANTERNS, story: STORY, cards: Object.keys(RULE_CARDS), tools: TOOLS });
+  const art = packArt(book);
+  const board = await boardCases(book, (id) => {
+    const chapter = CHAPTERS.find((c) => c.levels.some((d) => d.id === id));
+    return { def: all.find((d) => d.id === id), accent: chapter ? chapter.accent : GARDEN.accent };
+  });
   const files = {
     [RESOURCE]: text(gameJson()),
+    [ART]: art.bytes,
+    [BOARD]: lines(board),
     [join(FIXTURES, 'engine.json')]: lines(all.map(engineCase)),
     [join(FIXTURES, 'hints.json')]: lines([...LEVELS, ...NIGHT].filter((_, i) => i % 4 === 0).map(hintCase)),
     [join(FIXTURES, 'routes.json')]: lines(LEVELS.filter((_, i) => i % 7 === 0).map((d) => ({ id: d.id, route: lightRoute(parseLevel(d), ...d.critter).join('') }))),
@@ -262,7 +279,7 @@ if (trace > 0) {
   const check = process.argv.includes('--check');
   let stale = 0;
   for (const [path, want] of Object.entries(files)) {
-    if (existsSync(path) && readFileSync(path, 'utf8') === want) continue;
+    if (existsSync(path) && readFileSync(path).equals(Buffer.from(want))) continue;
     stale++;
     if (check) console.error(`out of date: ${path.slice(root.length + 1)}`);
     else {
