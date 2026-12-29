@@ -93,9 +93,11 @@ jobs:
       matrix:
         include:
           # the purchases are tested on iOS 26.2: the test App Store in the 26.5 simulator works only inside Xcode (Apple's FB22237318)
-          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, ios: '26.2', only: '' }
+          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, ios: '26.2', only: '-skip-testing:GlimmerdeepUITests/StoreShots' }
           - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, ios: '', only: '-only-testing:GlimmerdeepUITests/PlayTests' }
-          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, ios: '', only: '-only-testing:GlimmerdeepUITests' }
+          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, ios: '', only: '-only-testing:GlimmerdeepUITests/PlayTests' }
+          - { name: App Store screenshots (iPhone), id: iphone, part: -store, type: iPhone-17-Pro-Max, ios: '26.2', only: '-only-testing:GlimmerdeepUITests/StoreShots' }
+          - { name: App Store screenshots (iPad), id: ipad, part: -store, type: iPad-Pro-13-inch-M4-8GB, ios: '', only: '-only-testing:GlimmerdeepUITests/StoreShots' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -132,6 +134,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-${{ matrix.id }}
+          name: screenshots-${{ matrix.id }}${{ matrix.part }}
           path: shots
           if-no-files-found: ignore
