@@ -27,6 +27,7 @@ import { reducedMotion, swipeNeed } from './ui/comfort.js';
 import { describeBoard, describeTurn, describeRefusal, describeBack } from './ui/talk.js';
 import { levelOpen, lockedWhy, othersOpen } from './ui/paths.js';
 import { NEWS, newsDue } from './ui/news.js';
+import { nextUp, firstLaunch, dailyShown } from './ui/next.js';
 import { brambleShown } from './ui/bramble.js';
 import { noteAdd, notesReport, versionLabel } from './ui/notes.js';
 import { CRITTERS, critterKind, dailyCritterKind, isFound, markFound, critterJournal } from './ui/critters.js';
@@ -233,6 +234,7 @@ function dailyOpen(day) {
 
 // What the map's card shows (src/ui/map.js dailyCard), or null with no pool.
 function dailyView() {
+  if (!forceUnlock && !dailyShown(save)) return null;   // SPEC section 34
   const t = today();
   const def = dailyLevel(DAILY, t);
   if (!def) return null;
@@ -363,9 +365,39 @@ function showMap() {
   playFrom = null;
   showScreen('map');
   drawMap();
+  chaptersEl.scrollTop = 0;
+}
+
+// Back from a cavern: the map with the next one in view (from the title it opens at the top, with the Daily Glimmer).
+function showMapAtNext() {
+  showMap();
+  const up = upNext();
+  const at = !up ? null : up.kind === 'level' ? chaptersEl.querySelector('.node.next') : chaptersEl.querySelector('.chapter-unlock');
+  if (!at) return;
+  const box = chaptersEl.getBoundingClientRect();
+  const r = at.getBoundingClientRect();
+  chaptersEl.scrollTop += r.top + r.height / 2 - (box.top + box.height / 2);
+}
+
+function upNext() {
+  return nextUp({ chapters: NIGHT.length ? [...CHAPTERS, GARDEN] : CHAPTERS, records: save.levels, isOpen: isUnlocked, isPaid: chapterLocked });
+}
+
+// The Continue button (SPEC section 34): the next cavern, or the next chapter to unlock.
+function drawNext() {
+  const up = upNext();
+  $('next-row').hidden = !up;
+  if (!up) return;
+  const lbl = up.kind === 'chapter' ? 'Follow the story' : firstLaunch(save) ? 'Start' : 'Continue';
+  const val = up.kind === 'chapter' ? `Next: ${up.chapter.name}` : `${levelTitle(up.def)}, ${up.def.name}`;
+  $('btn-next').querySelector('.lbl').textContent = lbl;
+  $('btn-next').querySelector('.val').textContent = val;
+  $('btn-next').setAttribute('aria-label', `${lbl}. ${val}`);
 }
 
 function drawMap() {
+  const scroll = chaptersEl.scrollTop;   // a purchase or a reset redraws the map where it is
+  drawNext();
   applyLantern();
   renderMap(chaptersEl, {
     chapters: NIGHT.length ? [...CHAPTERS, GARDEN] : CHAPTERS,
@@ -410,6 +442,7 @@ function drawMap() {
   });
   for (const lock of chaptersEl.querySelectorAll('.lock')) setIcon(lock, 'lock');
   applyIcons($('workshop-card'));
+  chaptersEl.scrollTop = scroll;
   const j = journal(save, CHAPTERS);
   $('btn-journal').querySelector('.val').textContent = `${j.met} of ${j.total} met`;
   syncSettings();
@@ -447,7 +480,8 @@ function showPage() {
   count.hidden = book.ids.length < 2;
   count.textContent = `Page ${book.index + 1} of ${book.ids.length}`;
   const next = $('story-next');
-  next.textContent = book.reading ? 'Back to journal' : book.index < book.ids.length - 1 ? 'Next page' : 'Continue';
+  next.textContent = book.reading ? 'Back to journal' : book.index < book.ids.length - 1 ? 'Next page'
+    : page.chapter === 0 && firstLaunch(save) ? 'Light the lantern' : 'Continue';
   next.setAttribute('aria-label', next.textContent);
   $('story-scroll').scrollTop = 0;
   if (!book.reading && !save.seen.includes(page.id)) {
@@ -1848,12 +1882,12 @@ onClick($('result-next'), () => {
     // the end of the free chapter: its story page, then the map with the store open
     const chapter = chapterOf(next);
     leaveResult(() => {
-      showMap();
+      showMapAtNext();
       openShop('chapter', chapter);
     });
     return;
   }
-  leaveResult(next ? () => openLevel(next) : showMap);
+  leaveResult(next ? () => openLevel(next) : showMapAtNext);
 });
 onClick($('result-replay'), () => {
   play('ui');
@@ -1866,8 +1900,14 @@ onClick($('result-map'), () => {
 
 function startPlaying() {
   play('ui');
-  openBook(storyDue(save, CHAPTERS, { at: 'play' }), {
+  const due = storyDue(save, CHAPTERS, { at: 'play' });
+  openBook(due, {
     then: () => {
+      // the first launch goes from the prologue straight into the first cavern (SPEC section 34)
+      if (due.includes('prologue') && firstLaunch(save)) {
+        openLevel(LEVELS[0]);
+        return;
+      }
       showMap();
       openNews(newsDue(save.news));   // what changed since the last visit (SPEC section 30)
     },
@@ -2122,6 +2162,22 @@ onClick($('tab-critters'), () => {
   renderJournal();
 });
 
+onClick($('btn-next'), () => {
+  const up = upNext();
+  if (!up) return;
+  play('ui');
+  if (up.kind === 'level') openLevel(up.def);
+  else openShop('chapter', up.chapter);
+});
+// The settings stay folded away until asked for, and stay as they were left until the app closes.
+onClick($('btn-settings'), () => {
+  play('ui');
+  const open = $('settings').hidden;
+  if (!open && panel === 'confirm') closePanel();
+  $('settings').hidden = !open;
+  $('btn-settings').setAttribute('aria-expanded', open ? 'true' : 'false');
+  layoutMap(chaptersEl);
+});
 onClick($('set-sound'), () => toggleSetting('sound'));
 onClick($('set-contrast'), () => toggleSetting('contrast'));
 onClick($('set-tutorials'), () => toggleSetting('tutorials'));
@@ -2172,7 +2228,7 @@ function backLabel() {
 function backFromLevel() {
   if (playFrom === 'editor' && editing && cavernNow()) openEditor(editing.index);
   else if (playFrom) showWorkshop();
-  else showMap();
+  else showMapAtNext();
 }
 
 function showWorkshop() {
