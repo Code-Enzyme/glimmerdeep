@@ -56,6 +56,7 @@ final class StoreTests: XCTestCase {
   }
 
   func testAJarInterruptedBeforeItWasSavedComesBack() async throws {
+    guard #available(iOS 17, *) else { throw XCTSkip("Xcode's App Store can't be asked to sell before iOS 17") }
     let before = game.save.shop.glimmer
     // bought, and the app dies before the game hears of it
     let transaction = try await session.buyProduct(identifier: "glimmer_10")
