@@ -66,9 +66,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, only: '' }
-          - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, only: '-only-testing:GlimmerdeepUITests/PlayTests' }
-          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, only: '-only-testing:GlimmerdeepUITests' }
+          # the purchases are tested on iOS 26.2: the test App Store in the 26.5 simulator works only inside Xcode (Apple's FB22237318)
+          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, ios: '26.2', only: '' }
+          - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, ios: '', only: '-only-testing:GlimmerdeepUITests/PlayTests' }
+          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, ios: '', only: '-only-testing:GlimmerdeepUITests' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -78,7 +79,7 @@ jobs:
         timeout-minutes: 45
         run: |
           mkdir products && tar -xzf products.tgz -C products
-          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("${{ matrix.ios }}")))] | last | .identifier')
           echo "$runtime"
           device=$(xcrun simctl create "Glimmerdeep" "com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}" "$runtime")
           xcrun simctl bootstatus "$device" -b
