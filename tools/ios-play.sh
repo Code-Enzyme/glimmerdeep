@@ -1,0 +1,29 @@
+#!/bin/bash
+# tools/ios-play.sh <simulator's id> <result folder> <xcodebuild arguments…>
+# Runs the app's tests on a simulator. One that has just started for the first time keeps a slow Mac busy for minutes, and the
+# test runner can give up before the first test ("Timed out while loading Accessibility"). So this waits for the Mac to calm
+# down, and starts the tests once more if, and only if, none had begun.
+set -uo pipefail
+device=$1 result=$2
+shift 2
+log=$(mktemp)
+play() {
+  rm -rf "$result"
+  xcodebuild test-without-building "$@" -destination "id=$device" -resultBundlePath "$result" 2>&1 | tee "$log"
+}
+
+xcrun simctl bootstatus "$device" -b
+for _ in {1..30}; do   # five minutes at most
+  load=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
+  [ "$load" -le "$(sysctl -n hw.ncpu)" ] && break
+  sleep 10
+done
+echo "The Mac's load is $load."
+
+play "$@" && exit 0
+if grep -q "failed to initialize for UI testing" "$log" && ! grep -q "^Test Case .* started" "$log"; then
+  echo "No test had begun. Once more."
+  play "$@"
+  exit
+fi
+exit 1

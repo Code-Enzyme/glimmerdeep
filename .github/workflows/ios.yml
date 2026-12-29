@@ -87,40 +87,42 @@ jobs:
     name: ${{ matrix.name }}
     needs: build
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
           # the purchases are tested on iOS 26.2: the test App Store in the 26.5 simulator works only inside Xcode (Apple's FB22237318)
-          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, ios: '26.2', only: '-skip-testing:GlimmerdeepUITests/StoreShots' }
-          - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, ios: '', only: '-only-testing:GlimmerdeepUITests/PlayTests' }
-          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, ios: '', only: '-only-testing:GlimmerdeepUITests/PlayTests' }
-          - { name: App Store screenshots (iPhone), id: iphone, part: -store, type: iPhone-17-Pro-Max, ios: '26.2', only: '-only-testing:GlimmerdeepUITests/StoreShots' }
-          - { name: App Store screenshots (iPad), id: ipad, part: -store, type: iPad-Pro-13-inch-M4-8GB, ios: '', only: '-only-testing:GlimmerdeepUITests/StoreShots' }
+          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, ios: '26.2', tests: PlayTests, own: true }
+          - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, ios: '', tests: PlayTests }
+          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, ios: '', tests: PlayTests }
+          - { name: App Store screenshots (iPhone), id: iphone, part: -store, type: iPhone-17-Pro-Max, ios: '26.2', tests: StoreShots }
+          - { name: App Store screenshots (iPad), id: ipad, part: -store, type: iPad-Pro-13-inch-M4-8GB, ios: '', tests: StoreShots }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: products
-      - name: Play
-        timeout-minutes: 45
+      - name: Start the simulator
+        timeout-minutes: 20
         run: |
           mkdir products && tar -xzf products.tgz -C products
           runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("${{ matrix.ios }}")))] | last | .identifier')
           echo "$runtime"
           device=$(xcrun simctl create "Glimmerdeep" "com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}" "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b
-          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$device" -resultBundlePath result.xcresult ${{ matrix.only }}
+      - name: The app's own tests, and the App Store
+        if: matrix.own
+        timeout-minutes: 20
+        run: tools/ios-play.sh "$DEVICE" own.xcresult -xctestrun products/*.xctestrun -only-testing:GlimmerdeepTests
+      - name: Play
+        if: success() || failure()
+        timeout-minutes: 45
+        run: tools/ios-play.sh "$DEVICE" play.xcresult -xctestrun products/*.xctestrun -only-testing:GlimmerdeepUITests/${{ matrix.tests }}
       - name: Collect the screenshots
         if: always()
-        run: |
-          mkdir -p shots
-          [ -d result.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path result.xcresult --output-path raw
-          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
-            while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/${{ matrix.id }}-${name%%_*}.${file##*.}"; done
-          ls shots
+        run: tools/ios-photos.sh shots "${{ matrix.id }}"
       - name: Photos, in the log
         if: always()
         run: |

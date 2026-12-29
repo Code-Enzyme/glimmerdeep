@@ -33,7 +33,8 @@ secret). Because every build carries the same key, a new APK installs over an ol
 
 `.github/workflows/ios-oldest.yml` does the same on an iPhone 8 with iOS 16, the oldest version the app supports.
 
-These run on GitHub's Intel Macs, because the Apple silicon ones are often all taken. The purchase tests run on iOS 26.2: in the
+These run on GitHub's Intel Macs, because the Apple silicon ones are often all taken. They are slow: `tools/ios-play.sh` waits
+until a new simulator has calmed down, and starts the tests a second time only if none had begun. The purchase tests run on iOS 26.2: in the
 26.5 simulator the test App Store only works inside Xcode ([Apple's forum](https://developer.apple.com/forums/thread/826971)).
 
 ## Release

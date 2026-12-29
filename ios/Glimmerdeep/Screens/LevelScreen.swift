@@ -190,7 +190,7 @@ struct StatusLine: View {
     // room for two lines, so the board stays put when a short line follows a long one
     .frame(maxWidth: .infinity, minHeight: (room.isRoomy ? 46 : 38) * look.scale)
     .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 6)
-    .accessibilityElement(children: .ignore).accessibilityLabel(status.spoken).accessibilityAddTraits(.updatesFrequently)
+    .accessibilityElement(children: .ignore).accessibilityLabel(status.spoken).accessibilityAddTraits([.isStaticText, .updatesFrequently])
     .accessibilityIdentifier("status")
   }
 }

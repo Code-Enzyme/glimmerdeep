@@ -5,7 +5,6 @@ Write to **app.dev@codeenzyme.com**. Say which device you have and what the Abou
 ## Purchases
 
 - **I bought the Full Expedition, and it is still locked.** Open the map, then Store, then **Restore**. Use the Apple Account you bought it with. This also brings it to your other devices.
-- **Can my family use it?** Yes, through Family Sharing.
 - **I would like a refund.** Apple handles refunds: <https://reportaproblem.apple.com>.
 - **Glimmer jars** never expire, but they stay on the device you bought them on.
 

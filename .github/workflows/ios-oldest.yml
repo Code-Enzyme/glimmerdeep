@@ -3,7 +3,7 @@ name: iOS, oldest version
 # The iPhone and iPad version on iOS 16, the oldest it supports, on the smallest iPhone that has it.
 on:
   push:
-    paths: ['ios/**', '.github/workflows/ios-oldest.yml']
+    paths: ['ios/**', 'tools/ios-play.sh', 'tools/ios-photos.sh', '.github/workflows/ios-oldest.yml']
   workflow_dispatch:
 
 concurrency:
@@ -18,8 +18,6 @@ jobs:
     name: iOS 16
     runs-on: macos-15-intel
     timeout-minutes: 90
-    env:
-      TEST: xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build
     steps:
       - uses: actions/checkout@v4
       - name: Get iOS 16
@@ -37,20 +35,23 @@ jobs:
               tail -30 build.log
               exit 1
             }
-      - name: iPhone 8
+      - name: Start an iPhone 8
+        timeout-minutes: 20
         run: |
           runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("16.")))] | last | .identifier')
-          phone=$(xcrun simctl create OLDEST com.apple.CoreSimulator.SimDeviceType.iPhone-8 "$runtime")
-          $TEST -destination "id=$phone" -resultBundlePath oldest.xcresult -skip-testing:GlimmerdeepUITests/StoreShots
+          device=$(xcrun simctl create OLDEST com.apple.CoreSimulator.SimDeviceType.iPhone-8 "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$device" -b
+      - name: The app's own tests, and the App Store
+        timeout-minutes: 20
+        run: tools/ios-play.sh "$DEVICE" own.xcresult -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build -only-testing:GlimmerdeepTests
+      - name: Play
+        if: success() || failure()
+        timeout-minutes: 45
+        run: tools/ios-play.sh "$DEVICE" play.xcresult -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build -only-testing:GlimmerdeepUITests/PlayTests
       - name: Collect the screenshots
         if: always()
-        run: |
-          mkdir -p shots
-          [ -d oldest.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path oldest.xcresult --output-path raw
-          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
-            while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/oldest-${name%%_*}.${file##*.}"; done
-          ls shots
+        run: tools/ios-photos.sh shots oldest
       - name: Small copies, in the log
         if: always()
         run: |

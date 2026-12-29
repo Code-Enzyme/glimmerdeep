@@ -51,8 +51,8 @@ an iPhone SE and a 13-inch iPad, and on an iPhone 8 with iOS 16. The screenshots
 
 ### What only the account's owner can do
 
-1. **Apple Developer Program** (99 USD a year): <https://developer.apple.com/programs/enroll/>. Enrolling as a company needs a
-   D-U-N-S number, and can take a few days.
+1. **Apple Developer Program** (99 USD a year): <https://developer.apple.com/programs/enroll/>. The membership is an Individual one,
+   so the App Store shows its owner's legal name as the seller.
 2. **Agreements:** App Store Connect, Business. Purchases do not work until the Paid Apps agreement and its tax and bank forms
    are done.
 3. **Trader status**, for the European Union: App Store Connect asks once. Someone who sells purchases is usually a trader, and
@@ -73,6 +73,7 @@ pictures are in `ios/AppStore`; `test/ios-store-kit.test.js` checks that they fi
 | App Privacy | Data Not Collected |
 | Age rating | None or No to everything: no violence, no chat, no web access, no advertising, no gambling or random items, no shared content inside the app (a Workshop code goes through the phone's own share sheet) |
 | Made for Kids | No. It is for everyone, and that category has rules of its own for shops |
+| Copyright | The year and the seller's legal name, as on the membership |
 | Content rights | No third-party content |
 | Encryption | Answered in the app: none beyond Apple's own |
 | Availability | Every country but mainland China and Vietnam: both want a licence from the government for each game, and take a game down without one |
@@ -85,8 +86,10 @@ public, or the two pages have to move somewhere that is.
 
 | Product ID | Type | Price |
 | --- | --- | --- |
-| `full_expedition` | Non-Consumable, Family Sharing on | 4.99 USD |
+| `full_expedition` | Non-Consumable | 4.99 USD |
 | `glimmer_10` | Consumable | 0.99 USD |
+
+Family Sharing is off. The game supports it, but App Store Connect cannot turn it off again, so that is the owner's choice.
 
 Each needs a screenshot of the store sheet. Send both for review together with the first version: Apple rejects an app whose
 purchases are not there to try.

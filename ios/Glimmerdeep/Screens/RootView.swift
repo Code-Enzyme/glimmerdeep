@@ -13,7 +13,7 @@ struct RootView: View {
       Color.plumDeep.ignoresSafeArea()
       GeometryReader { space in
         // a container of its own: without it, iOS 16 can lose the place of every button when one screen follows another
-        screen.accessibilityElement(children: .contain).accessibilityHidden(hasSheet).environment(\.room, Room(width: space.size.width, height: space.size.height))
+        screen.accessibilityElement(children: .contain).accessibilityHidden(game.hasSheet).environment(\.room, Room(width: space.size.width, height: space.size.height))
       }
       .ignoresSafeArea(.keyboard)   // only a sheet makes way for the keyboard
       SheetHost(game: game)
@@ -27,8 +27,6 @@ struct RootView: View {
     .onAppear { game.phoneChanged(isStill: reduceMotion) }
     .onChange(of: reduceMotion) { game.phoneChanged(isStill: $0) }
   }
-
-  private var hasSheet: Bool { game.sheet != nil && game.sheet != .reset }
 
   private var look: Look {
     let settings = game.save.settings

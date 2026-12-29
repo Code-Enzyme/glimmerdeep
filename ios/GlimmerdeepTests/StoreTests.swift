@@ -70,7 +70,8 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(game.save.shop.full, game.shopNote)
     let bought = try XCTUnwrap(session.allTransactions().first)
     try session.refundTransaction(identifier: bought.identifier)
-    for _ in 0..<50 where game.save.shop.full { try await Task.sleep(for: .milliseconds(100)) }
+    // the App Store tells the running app by itself; on a busy Mac that has taken more than five seconds
+    for _ in 0..<300 where game.save.shop.full { try await Task.sleep(for: .milliseconds(100)) }
     // iOS 16 may not say so while the app runs; the app looks again whenever the player comes back to it
     if #unavailable(iOS 17) { await shop.lookAgain() }
     XCTAssertFalse(game.save.shop.full)

@@ -4,7 +4,7 @@ Last updated: 29 December 2026
 
 Glimmerdeep collects nothing and sends nothing. Your progress stays on this device, and purchases go through the App Store.
 
-Glimmerdeep is a puzzle game made by Code Enzyme. This page is about its iPhone and iPad version. It says what the game keeps, where it keeps it, and what leaves your device. The short answer is: nothing leaves it unless you send it yourself.
+Glimmerdeep is a puzzle game. This page is about its iPhone and iPad version, and the seller named on its App Store page is responsible for it. It says what the game keeps, where it keeps it, and what leaves your device. The short answer is: nothing leaves it unless you send it yourself.
 
 ## What the game keeps
 

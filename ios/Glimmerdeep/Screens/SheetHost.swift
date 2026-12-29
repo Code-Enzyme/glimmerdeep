@@ -1,6 +1,11 @@
 import GlimmerPlay
 import SwiftUI
 
+extension Game {
+  /// Whether something lies over the screen. The question about a reset stands in the map itself.
+  var hasSheet: Bool { sheet != nil && sheet != .reset }
+}
+
 /// Whatever lies over the screen: a slip of paper at the bottom, in reach of the thumb.
 struct SheetHost: View {
   @ObservedObject var game: Game
@@ -8,7 +13,7 @@ struct SheetHost: View {
 
   var body: some View {
     ZStack(alignment: .bottom) {
-      if let sheet = game.sheet, sheet != .reset {
+      if let sheet = game.sheet, game.hasSheet {
         scrim(sheet).transition(.opacity)
         paper(sheet)
           .frame(maxWidth: 440).padding(.horizontal, 12).padding(.vertical, 14)
@@ -19,6 +24,7 @@ struct SheetHost: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    .allowsHitTesting(game.hasSheet)   // on its way out, a sheet no longer catches the taps meant for the screen
     .animation(look.isStill ? nil : .spring(response: 0.32, dampingFraction: 0.82), value: game.sheet)
   }
 
