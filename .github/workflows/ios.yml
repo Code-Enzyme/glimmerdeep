@@ -33,72 +33,68 @@ jobs:
         run: swift test
         working-directory: ios/GlimmerKit
 
-  # Built once, then tested on one simulator after another: Macs are few, so one job keeps the queue short.
-  app:
-    name: App (${{ matrix.mac }})
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        mac: [macos-26, macos-26-intel]
-    env:
-      TEST: xcodebuild test-without-building -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build
+  # On Intel Macs: GitHub is short of Apple silicon ones, and has dropped this job for want of one.
+  build:
+    name: Build the app
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Build
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
-          set -o pipefail
           xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO -showBuildTimingSummary \
-            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done > build.log || {
-              grep -E "error:" build.log | cut -d' ' -f2- | sort -u | head -80
+            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -80
               tail -30 build.log
               exit 1
             }
-          grep -E "^[0-9:]+ /.*warning:" build.log | cut -d' ' -f2- | sort -u | head -60 || true
-          grep -A40 "Build Timing Summary" build.log || true
-      - name: Where the build stopped
-        if: failure() || cancelled()
+          grep -E "^/.*warning:" build.log | sort -u | head -60 || true
+          tar -czf products.tgz -C build/Build/Products .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: products
+          path: products.tgz
+          retention-days: 3
+
+  app:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, only: '' }
+          - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, only: '-only-testing:GlimmerdeepUITests/PlayTests' }
+          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, only: '-only-testing:GlimmerdeepUITests' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: products
+      - name: Play
+        timeout-minutes: 45
         run: |
-          tail -5 build.log | cut -c1-400
-          cut -c1-160 build.log | grep -E "^[0-9:]+ [A-Z][A-Za-z]+ " | tail -60
-          ps -Ao etime,time,command | grep -E "swift-frontend|actool|ibtoold|xcodebuild|clang" | cut -c1-200 | head -20
-      - name: Make the simulators
-        run: |
+          mkdir products && tar -xzf products.tgz -C products
           runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | last | .identifier')
           echo "$runtime"
-          make() { echo "$1=$(xcrun simctl create "$1" "com.apple.CoreSimulator.SimDeviceType.$2" "$runtime")" >> "$GITHUB_ENV"; }
-          make IPHONE iPhone-17-Pro-Max
-          make SMALL iPhone-SE-3rd-generation
-          make IPAD iPad-Pro-13-inch-M4-8GB
-      - name: iPhone 17 Pro Max
-        run: $TEST -destination "id=$IPHONE" -resultBundlePath iphone.xcresult
-      - name: iPhone SE
-        if: always() && env.IPAD != ''
-        run: |
-          xcrun simctl shutdown "$IPHONE" || true
-          $TEST -destination "id=$SMALL" -resultBundlePath small.xcresult -only-testing:GlimmerdeepUITests/PlayTests
-      - name: 13-inch iPad
-        if: always() && env.IPAD != ''
-        run: |
-          xcrun simctl shutdown "$SMALL" || true
-          $TEST -destination "id=$IPAD" -resultBundlePath ipad.xcresult -only-testing:GlimmerdeepUITests
+          device=$(xcrun simctl create "Glimmerdeep" "com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}" "$runtime")
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$device" -resultBundlePath result.xcresult ${{ matrix.only }}
       - name: Collect the screenshots
         if: always()
         run: |
           mkdir -p shots
-          for device in iphone small ipad; do
-            [ -d $device.xcresult ] || continue
-            xcrun xcresulttool export attachments --path $device.xcresult --output-path raw-$device || continue
-            jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw-$device/manifest.json |
-              while IFS=$'\t' read -r file name; do cp "raw-$device/$file" "shots/$device-${name%%_*}.${file##*.}"; done
-          done
+          [ -d result.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path result.xcresult --output-path raw
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' raw/manifest.json |
+            while IFS=$'\t' read -r file name; do cp "raw/$file" "shots/${{ matrix.id }}-${name%%_*}.${file##*.}"; done
           ls shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-${{ matrix.mac }}
+          name: screenshots-${{ matrix.id }}
           path: shots
           if-no-files-found: ignore
