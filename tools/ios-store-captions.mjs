@@ -3,7 +3,7 @@
 export const CAPTIONS = {
   '1-cavern': 'Move the light. They move themselves.',
   '2-field-journal': '7 creatures, 7 simple rules',
-  '3-hint': 'No timers. No lives. No ads.',
+  '3-hint': 'No lives. No energy. No ads.',
   '4-mirror-beam': 'Turn the beam round corners',
   '5-gloam': 'Hold back the creeping Hush',
   '6-night-garden': '30 deep puzzles in the Night Garden',

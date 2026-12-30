@@ -13,7 +13,7 @@ What is inside
 Gentle by design
 • Undo any move, as often as you like
 • Hints that help a step at a time: first the key creature, then the first move, then the whole way
-• No timers, no lives, no energy and no ads
+• No lives, no energy, no ads, and no clock while you play
 • Every cavern is checked by a solver, so every one can be lit, and par is always within reach
 
 Play it your way

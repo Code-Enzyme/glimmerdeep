@@ -22,15 +22,18 @@ const DEVICES = { iphone: { width: 1320, height: 2868, corner: 120 }, ipad: { wi
       const file = ['png', 'jpg'].map((type) => path.join(from, `${device}-store-${name}.${type}`)).find((f) => fs.existsSync(f));
       if (!file) throw new Error(`no photo of ${name} on ${device} in ${from}`);
       const src = `data:image/${file.endsWith('png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(file).toString('base64')}`;
+      const lines = caption.split(/(?<=[.,]) /).map((part) => `<span>${part}</span>`).join(' ');   // each part keeps to one line if it can
+      const size = Math.round(Math.min(width * 0.068, height * 0.04));
       const band = Math.round(height * CAPTION_SHARE);
       await page.setContent(`<!doctype html><style>
         body { margin: 0; width: ${width}px; height: ${height}px; overflow: hidden; display: flex; flex-direction: column; align-items: center;
           background: radial-gradient(circle ${height * 0.8}px at 50% 0, #4A3563, #2B1E3A 50%, #120C1C); }
         h1 { flex: none; height: ${band}px; margin: 0; padding: 0 60px; box-sizing: border-box; display: grid; place-content: center; justify-items: center; text-align: center;
-          text-wrap: balance; color: #F4EAD5; font: 700 ${Math.round(width * 0.072)}px/1.16 Georgia, 'DejaVu Serif', serif; }
-        small { font: 400 ${Math.round(width * 0.034)}px/1.6 Georgia, 'DejaVu Serif', serif; color: #E4D5B6; }
+          text-wrap: balance; color: #F4EAD5; font: 700 ${size}px/1.16 Georgia, 'DejaVu Serif', serif; }
+        span { display: inline-block; }
+        small { margin-top: 14px; font: 400 ${Math.round(size * 0.48)}px/1.6 Georgia, 'DejaVu Serif', serif; color: #E4D5B6; }
         img { height: ${height - band - 40}px; border-radius: ${corner}px; border: 6px solid #6A5683; box-sizing: border-box; }
-      </style><h1><span>${caption}</span>${inFullExpedition.has(name) ? `<small>${PAID_NOTE}</small>` : ''}</h1><img src="${src}">`);
+      </style><h1><div>${lines}</div>${inFullExpedition.has(name) ? `<small>${PAID_NOTE}</small>` : ''}</h1><img src="${src}">`);
       await page.waitForFunction(() => document.images[0].complete && document.images[0].naturalWidth > 0);
       await page.screenshot({ path: path.join(OUT, device, `${name}.jpg`), type: 'jpeg', quality: 90 });
       n++;

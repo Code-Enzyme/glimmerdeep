@@ -1,6 +1,7 @@
 import GlimmerCore
 import GlimmerPlay
 import StoreKitTest
+import SwiftUI
 import XCTest
 
 @testable import Glimmerdeep
@@ -30,6 +31,25 @@ final class StoreTests: XCTestCase {
     XCTAssertEqual(shop.prices[.glimmerJar], "$0.99")
     XCTAssertTrue(game.canBuyJar)
     XCTAssertTrue(game.canTapFull)
+  }
+
+  /// The store as a player sees it, with prices: App Review asks for this picture beside each purchase (docs/IOS.md).
+  func testTheStoreShowsWhatItSells() async throws {
+    game.showMap()
+    game.openShop()
+    let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+    let window = UIWindow(windowScene: scene)
+    window.rootViewController = UIHostingController(rootView: RootView(game: game))
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    try await Task.sleep(for: .seconds(4))
+    let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+      XCTAssertTrue(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
+    }
+    let attachment = XCTAttachment(image: picture)
+    attachment.name = "store-sheet"
+    attachment.lifetime = .keepAlways
+    add(attachment)
   }
 
   func testTheFullExpeditionIsBoughtAndComesBackOnAnotherDevice() async throws {
