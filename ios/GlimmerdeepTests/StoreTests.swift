@@ -1,5 +1,6 @@
 import GlimmerCore
 import GlimmerPlay
+import StoreKit
 import StoreKitTest
 import XCTest
 
@@ -77,13 +78,29 @@ final class StoreTests: XCTestCase {
   func testARefundLocksTheFullExpeditionAgain() async throws {
     await game.buy(.fullExpedition)
     XCTAssertTrue(game.save.shop.full, game.shopNote)
+    // a refund comes days after the purchase was finished, never in the same moment: finishing it late would hide the refund
+    for _ in 0..<100 {
+      if await unfinished().isEmpty { break }
+      try await Task.sleep(for: .milliseconds(100))
+    }
     let bought = try XCTUnwrap(session.allTransactions().first)
     try session.refundTransaction(identifier: bought.identifier)
     // the App Store tells the running app by itself
     for _ in 0..<300 where game.save.shop.full { try await Task.sleep(for: .milliseconds(100)) }
     // iOS 16 may not say so while the app runs; the app looks again whenever the player comes back to it
     if #unavailable(iOS 17) { await shop.lookAgain() }
-    XCTAssertFalse(game.save.shop.full)
+    if game.save.shop.full {
+      var last = "nothing"
+      if case .verified(let sale)? = await Transaction.latest(for: "full_expedition") { last = "\(sale.id), refunded \(String(describing: sale.revocationDate))" }
+      let left = await unfinished()
+      XCTFail("still open: the App Store's last word is \(last), and it waits for \(left)")
+    }
+  }
+
+  private func unfinished() async -> [UInt64] {
+    var ids: [UInt64] = []
+    for await result in Transaction.unfinished { ids.append(result.unsafePayloadValue.id) }
+    return ids
   }
 
   func testARefundWhileThePlayerWasAwayIsSeenOnComingBack() async throws {

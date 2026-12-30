@@ -27,6 +27,8 @@ final class StoreShots: XCTestCase {
       """
     app.launchEnvironment["GLIMMER_LEVEL"] = level
     app.launch()
+    // on a busy Mac an app can come up without its accessibility, and stays invisible to the test: start it once more
+    if !app.descendants(matching: .any)[level == nil ? "play" : "board"].firstMatch.waitForExistence(timeout: 30) { app.launch() }
   }
 
   private func pause(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
