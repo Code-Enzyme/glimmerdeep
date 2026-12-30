@@ -96,9 +96,9 @@ jobs:
           - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, ios: '26.2', tests: PlayTests, own: true }
           - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, ios: '', tests: PlayTests }
           - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, ios: '', tests: PlayTests }
-          # these take photos, and may take one again: a key can get lost, or count twice, on a slow Mac
-          - { name: App Store screenshots (iPhone), id: iphone, part: -store, type: iPhone-17-Pro-Max, ios: '26.2', tests: StoreShots, again: -retry-tests-on-failure -test-iterations 3 }
-          - { name: App Store screenshots (iPad), id: ipad, part: -store, type: iPad-Pro-13-inch-M4-8GB, ios: '', tests: StoreShots, again: -retry-tests-on-failure -test-iterations 3 }
+          # these take photos, and may take one again (tools/ios-play.sh)
+          - { name: App Store screenshots (iPhone), id: iphone, part: -store, type: iPhone-17-Pro-Max, ios: '26.2', tests: StoreShots, photos: 1 }
+          - { name: App Store screenshots (iPad), id: ipad, part: -store, type: iPad-Pro-13-inch-M4-8GB, ios: '', tests: StoreShots, photos: 1 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -120,7 +120,9 @@ jobs:
       - name: Play
         if: success() || failure()
         timeout-minutes: 60
-        run: tools/ios-play.sh "$DEVICE" play.xcresult -xctestrun products/*.xctestrun -only-testing:GlimmerdeepUITests/${{ matrix.tests }} ${{ matrix.again }}
+        env:
+          PHOTOS: ${{ matrix.photos }}
+        run: tools/ios-play.sh "$DEVICE" play.xcresult -xctestrun products/*.xctestrun -only-testing:GlimmerdeepUITests/${{ matrix.tests }}
       - name: Collect the screenshots
         if: always()
         run: tools/ios-photos.sh shots "${{ matrix.id }}"
