@@ -36,6 +36,7 @@ final class Home: ObservableObject {
     phone = Phone(file: file)
     phone.today = options.today
     size = options.size
+    DrawingSKView.mostFrames = options.mostFrames
     let info = Bundle.main.infoDictionary
     let version = AppVersion(
       version: info?["CFBundleShortVersionString"] as? String ?? "", build: info?["CFBundleVersion"] as? String ?? "")
@@ -72,6 +73,8 @@ struct LaunchOptions {
   var size: CGSize?
   /// The unit tests run inside the app and buy with a shop of their own: a second one would take purchases away from it.
   var opensShop = true
+  /// A Mac without a graphics chip can't draw a large iPad sixty times a second and still listen to the test.
+  var mostFrames = 60
 
   init() {
     #if DEBUG
@@ -81,6 +84,7 @@ struct LaunchOptions {
     save = environment["GLIMMER_SAVE"].map { Save(json: Data($0.utf8)) }
     today = environment["GLIMMER_NOW"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
     level = environment["GLIMMER_LEVEL"]
+    mostFrames = environment["GLIMMER_FRAMES"].flatMap(Int.init) ?? 60
     let edges = (environment["GLIMMER_SIZE"] ?? "").split(separator: "x").compactMap { Double($0) }
     if edges.count == 2 { size = CGSize(width: edges[0], height: edges[1]) }
     if environment["GLIMMER_TEST"] != nil { UIView.setAnimationsEnabled(false) }

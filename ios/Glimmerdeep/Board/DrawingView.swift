@@ -25,7 +25,10 @@ class DrawingSKView: SKView {
   /// Told on any thread.
   @objc private nonisolated func powerChanged() { Task { @MainActor [weak self] in self?.pace() } }
 
-  private func pace() { preferredFramesPerSecond = isCalm || ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60 }
+  /// At most so many frames a second, when a test asks for it.
+  static var mostFrames = 60
+
+  private func pace() { preferredFramesPerSecond = min(Self.mostFrames, isCalm || ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60) }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()

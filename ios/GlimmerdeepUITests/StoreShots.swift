@@ -10,6 +10,7 @@ final class StoreShots: XCTestCase {
     app = XCUIApplication()
     app.launchEnvironment["GLIMMER_TEST"] = "1"
     app.launchEnvironment["GLIMMER_NOW"] = "1797336000"
+    app.launchEnvironment["GLIMMER_FRAMES"] = "10"
   }
 
   /// Someone near the end: six chapters lit, the seventh begun, everything bought. No tutorial covers the board.
