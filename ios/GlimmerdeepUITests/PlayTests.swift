@@ -196,8 +196,9 @@ final class PlayTests: XCTestCase {
     launch(lit: chapters(1...3), full: true)
     tap("play")
     pause()
-    let open = button("workshop")
-    for _ in 0..<12 where !open.isHittable { app.swipeUp(velocity: .fast) }
+    let open = button("workshop"), next = button("next")
+    // all the way out from under the buttons at the bottom: a tap goes to its middle
+    for _ in 0..<14 where !open.isHittable || open.frame.maxY > next.frame.minY { app.swipeUp(velocity: .fast) }
     open.tap()
     pause()
     tap("new-cavern")
