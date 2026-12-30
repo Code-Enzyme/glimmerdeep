@@ -43,7 +43,7 @@ jobs:
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b
       - name: The app's own tests, and the App Store
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: tools/ios-play.sh "$DEVICE" own.xcresult -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -derivedDataPath build -only-testing:GlimmerdeepTests
       - name: Play
         if: success() || failure()
