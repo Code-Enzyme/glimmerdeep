@@ -6,7 +6,7 @@
 set -uo pipefail
 device=$1 result=$2
 shift 2
-log=$(mktemp)
+log=$(mktemp) began=$(mktemp)
 play() {
   rm -rf "$result"
   xcodebuild test-without-building "$@" -destination "id=$device" -resultBundlePath "$result" 2>&1 | tee "$log"
@@ -23,7 +23,11 @@ echo "The Mac's load is $load."
 play "$@" && exit 0
 if grep -q "failed to initialize for UI testing" "$log" && ! grep -q "^Test Case .* started" "$log"; then
   echo "No test had begun. Once more."
-  play "$@"
-  exit
+  play "$@" && exit 0
 fi
+# if the app fell over, say where
+find ~/Library/Logs/DiagnosticReports -name 'Glimmerdeep*' -newer "$began" 2> /dev/null | while read -r report; do
+  echo "== $report"
+  head -c 12000 "$report"
+done
 exit 1

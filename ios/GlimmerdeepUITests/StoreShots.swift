@@ -13,10 +13,12 @@ final class StoreShots: XCTestCase {
   }
 
   /// Someone near the end: six chapters lit, the seventh begun, everything bought. No tutorial covers the board.
-  private func launch(level: String? = nil) {
+  /// A cavern further on opens only once the one before it is lit.
+  private func launch(level: String? = nil, after before: String? = nil) {
     var lit: [String] = []
     for chapter in 1...6 { for n in 1...19 { lit.append("\(chapter)-\(n)") } }
     for n in 1...5 { lit.append("7-\(n)") }
+    if let before { lit.append(before) }
     let levels = lit.enumerated().map { i, id in "\"\(id)\":{\"moves\":12,\"stars\":\(i % 5 == 3 ? 1 : i % 3 == 1 ? 2 : 3)}" }
     let found = lit.enumerated().filter { $0.offset % 3 == 0 }.map { "\"\($0.element)\"" }
     app.launchEnvironment["GLIMMER_SAVE"] = """
@@ -74,7 +76,7 @@ final class StoreShots: XCTestCase {
   }
 
   func testMirrorBeam() {
-    launch(level: "7-14")
+    launch(level: "7-14", after: "7-13")
     play("NEEEESSESLNLSLNWNNWWWLWLE")
     photo("4-mirror-beam")
   }
@@ -86,7 +88,7 @@ final class StoreShots: XCTestCase {
   }
 
   func testNightGarden() {
-    launch(level: "N-3")
+    launch(level: "N-3", after: "N-2")
     play("LWELWNNENZEELLSESNNW")
     photo("6-night-garden")
   }
