@@ -50,6 +50,12 @@ test('App Store kit: the screenshots show play, not the title (guideline 2.3.3)'
   assert.ok(!inFullExpedition.has(Object.keys(CAPTIONS)[0]), 'the first one is free');
 });
 
+test('App Store kit: the purchases have a picture of the store for App Review', () => {
+  const jpg = fs.readFileSync(new URL(`../${LISTING}/in_app_purchase.jpg`, import.meta.url));
+  const at = jpg.indexOf(Buffer.from([0xff, 0xc0]));   // the frame header: length, depth, height, width
+  assert.deepEqual([jpg.readUInt16BE(at + 7), jpg.readUInt16BE(at + 5)], [1320, 2868]);
+});
+
 test('App Store kit: the reviewer\'s way through chapter 1 lights every cavern', () => {
   const notes = text('ios/AppStore/review_notes.txt');
   assert.ok(notes.length <= 4000, `${notes.length} characters`);
