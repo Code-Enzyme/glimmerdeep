@@ -31,9 +31,12 @@ struct TitleScreen: View {
 
   private var picture: some View {
     let art = TitlePicture(lantern: game.save.lanternInUse)
-    let box = TitlePicture.Box(x: stage.minX, y: stage.minY, width: stage.width, height: stage.height)
     let isStill = look.isStill
-    return DrawingView(isStill: isStill) { _, now in art.frame(at: isStill ? 0.6 : TitleClock.shared.seconds(now), in: box) }
+    return GeometryReader { space in
+      let corner = space.frame(in: .global).origin
+      let box = TitlePicture.Box(x: stage.minX - corner.x, y: stage.minY - corner.y, width: stage.width, height: stage.height)
+      DrawingView(isStill: isStill) { _, now in art.frame(at: isStill ? 0.6 : TitleClock.shared.seconds(now), in: box) }
+    }
   }
 
   private var foot: some View {

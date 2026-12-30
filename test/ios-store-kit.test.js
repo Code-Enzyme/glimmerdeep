@@ -33,10 +33,14 @@ test('App Store kit: it says what costs extra (guideline 2.3.2)', () => {
   for (const paid of ['chapters 2 to 7', 'the Night Garden', 'the last six Daily Glimmers', 'Glimmer jars']) assert.ok(words.split('What it costs')[1].includes(paid), paid);
   const free = CHAPTERS[0].levels.map((l) => l.id);
   const shots = fs.readFileSync(new URL('../ios/GlimmerdeepUITests/StoreShots.swift', import.meta.url), 'utf8');
+  // what the screenshots' player has lit: six chapters, and five caverns of the seventh
+  const lit = new Set([...CHAPTERS.slice(0, 6).flatMap((c) => c.levels), ...CHAPTERS[6].levels.slice(0, 5)].map((l) => l.id));
+  const before = (id) => [...CHAPTERS.map((c) => c.levels), NIGHT].flatMap((path) => path.filter((_, i) => path[i + 1]?.id === id))[0]?.id;
   for (const name of Object.keys(CAPTIONS)) {
     const body = shots.split(`photo("${name}")`)[0].split('func test').at(-1);
-    const level = /launch\(level: "([^"]+)"\)/.exec(body);
-    assert.equal(inFullExpedition.has(name), Boolean(level && !free.includes(level[1])), name);
+    const [, level, after] = /launch\(level: "([^"]+)"(?:, after: "([^"]+)")?\)/.exec(body) ?? [];
+    assert.equal(inFullExpedition.has(name), Boolean(level && !free.includes(level)), name);
+    if (level && !lit.has(level)) assert.equal(after, before(level), `${name}: ${level} is open`);
   }
 });
 
