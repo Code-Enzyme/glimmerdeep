@@ -91,7 +91,7 @@ public, or the two pages have to move somewhere that is.
 
 Family Sharing is off. The game supports it, but App Store Connect cannot turn it off again, so that is the owner's choice.
 
-Each needs a screenshot of the store sheet. Send both for review together with the first version: Apple rejects an app whose
+Each needs a screenshot of the store sheet (the photo `iphone-13-store` of an iOS run, which is full size in the log). Send both for review together with the first version: Apple rejects an app whose
 purchases are not there to try.
 
 ### Uploading

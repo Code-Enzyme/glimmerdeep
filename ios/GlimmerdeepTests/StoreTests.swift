@@ -1,7 +1,6 @@
 import GlimmerCore
 import GlimmerPlay
 import StoreKitTest
-import SwiftUI
 import XCTest
 
 @testable import Glimmerdeep
@@ -24,32 +23,21 @@ final class StoreTests: XCTestCase {
     await shop.open()
   }
 
-  override func tearDown() async throws { session.clearTransactions() }
+  override func tearDown() async throws {
+    session.clearTransactions()
+    // a shop that lives on would take the next test's purchases
+    shop = nil
+    game = nil
+    session = nil
+  }
+
+  func testNoOtherShopIsOpen() { XCTAssertFalse(LaunchOptions().opensShop) }
 
   func testPricesComeFromTheAppStore() {
     XCTAssertEqual(shop.prices[.fullExpedition], "$4.99")
     XCTAssertEqual(shop.prices[.glimmerJar], "$0.99")
     XCTAssertTrue(game.canBuyJar)
     XCTAssertTrue(game.canTapFull)
-  }
-
-  /// The store as a player sees it, with prices: App Review asks for this picture beside each purchase (docs/IOS.md).
-  func testTheStoreShowsWhatItSells() async throws {
-    game.showMap()
-    game.openShop()
-    let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-    let window = UIWindow(windowScene: scene)
-    window.rootViewController = UIHostingController(rootView: RootView(game: game))
-    window.makeKeyAndVisible()
-    defer { window.isHidden = true }
-    try await Task.sleep(for: .seconds(4))
-    let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-      XCTAssertTrue(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
-    }
-    let attachment = XCTAttachment(image: picture)
-    attachment.name = "store-sheet"
-    attachment.lifetime = .keepAlways
-    add(attachment)
   }
 
   func testTheFullExpeditionIsBoughtAndComesBackOnAnotherDevice() async throws {
@@ -82,6 +70,7 @@ final class StoreTests: XCTestCase {
     let transaction = try await session.buyProduct(identifier: "glimmer_10")
     XCTAssertEqual(transaction.productID, "glimmer_10")
     await AppStoreFront(game: game).open()
+    for _ in 0..<100 where game.save.shop.glimmer == before { try await Task.sleep(for: .milliseconds(100)) }
     XCTAssertEqual(game.save.shop.glimmer, before + Shop.jarGlimmer)
   }
 
@@ -90,7 +79,7 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(game.save.shop.full, game.shopNote)
     let bought = try XCTUnwrap(session.allTransactions().first)
     try session.refundTransaction(identifier: bought.identifier)
-    // the App Store tells the running app by itself; on a busy Mac that has taken more than five seconds
+    // the App Store tells the running app by itself
     for _ in 0..<300 where game.save.shop.full { try await Task.sleep(for: .milliseconds(100)) }
     // iOS 16 may not say so while the app runs; the app looks again whenever the player comes back to it
     if #unavailable(iOS 17) { await shop.lookAgain() }

@@ -128,8 +128,8 @@ jobs:
         run: |
           cd shots
           for photo in *; do
-            # the App Store's stay full size, for tools/ios-store-art.cjs
-            case "$photo" in *-store-*) as=(-s formatOptions 88) ;; *every-picture*) as=(-s formatOptions 70 -Z 2600) ;; *) as=(-s formatOptions 60 -Z 900) ;; esac
+            # the App Store's stay full size, for tools/ios-store-art.cjs; so does the store sheet, which App Review asks for
+            case "$photo" in *-store-* | iphone-13-store*) as=(-s formatOptions 88) ;; *every-picture*) as=(-s formatOptions 70 -Z 2600) ;; *) as=(-s formatOptions 60 -Z 900) ;; esac
             sips -s format jpeg "${as[@]}" "$photo" --out /tmp/small.jpg > /dev/null 2>&1 || continue   # not a picture
             base64 -b 4000 -i /tmp/small.jpg | sed "s/^/PHOTO ${photo%.*} /"
           done

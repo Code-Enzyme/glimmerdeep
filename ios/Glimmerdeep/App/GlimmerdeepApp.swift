@@ -13,7 +13,7 @@ struct GlimmerdeepApp: App {
         .frame(width: home.size?.width, height: home.size?.height)
         .statusBarHidden()
         .preferredColorScheme(.dark)
-        .task { await home.shop.open() }
+        .task { if home.opensShop { await home.shop.open() } }
     }
     .onChange(of: phase) { phase in home.phaseChanged(phase) }
   }
@@ -27,9 +27,11 @@ final class Home: ObservableObject {
   let shop: AppStoreFront
   /// The whole window, unless a test asks for the size of another device.
   let size: CGSize?
+  let opensShop: Bool
 
   init() {
     let options = LaunchOptions()
+    opensShop = options.opensShop
     let file = SaveFile(options.folder)
     phone = Phone(file: file)
     phone.today = options.today
@@ -68,10 +70,13 @@ struct LaunchOptions {
   var level: String?
   /// Width and height in points, such as 466x678.
   var size: CGSize?
+  /// The unit tests run inside the app and buy with a shop of their own: a second one would take purchases away from it.
+  var opensShop = true
 
   init() {
     #if DEBUG
     let environment = ProcessInfo.processInfo.environment
+    opensShop = environment["XCTestBundlePath"] == nil && environment["XCTestConfigurationFilePath"] == nil
     if environment["GLIMMER_TEST"] != nil { folder = "Test-\(UUID().uuidString)" }
     save = environment["GLIMMER_SAVE"].map { Save(json: Data($0.utf8)) }
     today = environment["GLIMMER_NOW"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
