@@ -42,7 +42,7 @@ struct LevelScreen: View {
           }
           .padding(.horizontal, room.isNarrow ? 5 : 8).padding(.vertical, room.isRoomy ? 12 : 8)
           .frame(maxWidth: .infinity)
-          .background { Color.plumBar.overlay(alignment: .top) { Color.ink.frame(height: 2) }.ignoresSafeArea(edges: .bottom) }
+          .background { Color.plumBar.overlay(alignment: .top) { Color.ink.frame(height: 2) }.ignoresSafeArea(edges: [.bottom, .horizontal]) }
         }
       }
     }
@@ -58,6 +58,7 @@ struct LevelScreen: View {
     BoardView(play: play, isStill: look.isStill)
       .background(Color.plum)
       .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+      .ignoresSafeArea(edges: .horizontal)   // the cave fills a folding iPhone's side strip; the grid stays out of it
   }
 
   // MARK: The top
@@ -76,7 +77,7 @@ struct LevelScreen: View {
     }
     .background {
       LinearGradient(colors: [.plumDeep, .plumBar], startPoint: .top, endPoint: .bottom)
-        .overlay(alignment: .bottom) { Color.ink.frame(height: 2) }.ignoresSafeArea(edges: .top)
+        .overlay(alignment: .bottom) { Color.ink.frame(height: 2) }.ignoresSafeArea(edges: [.top, .horizontal])
     }
   }
 

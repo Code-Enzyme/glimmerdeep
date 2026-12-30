@@ -299,4 +299,24 @@ private func box(_ parts: [Shape.Part]) -> (Double, Double, Double, Double) {
     }
     #expect(frame == test.frames.count)
   }
+
+  /// The outer screen of a folding iPhone keeps a strip on its right for the clock and the camera. The cave fills the strip;
+  /// the grid, and every tile a finger can touch, stays out of it.
+  @Test func theGridStaysClearOfTheEdgesThePhoneKeeps() throws {
+    let stage = Stage(clock: { 0 })
+    let level = try #require(GameContent.shared.level(id: "1-1"))
+    try stage.setLevel(GameState(level), accent: BoardCase.all[0].accent)
+    stage.resize(width: 382, height: 500)
+    let plain = try #require(stage.layout)
+
+    stage.resize(width: 466, height: 500, right: 84)
+    #expect(stage.layout == plain, "the same grid in the same place as on a screen without the strip")
+    stage.resize(width: 466, height: 500, left: 84)
+    #expect(stage.layout?.tile == plain.tile)
+    #expect(stage.layout?.x == plain.x + 84)
+
+    stage.resize(width: 466, height: 500, right: 84)
+    let cave = stage.frame(at: 0).compactMap { if case .sprite(let s) = $0 { s } else { nil } }
+    #expect(cave.contains { $0.x <= 0 && $0.x + $0.width >= 466 }, "the cave reaches both edges of the screen")
+  }
 }

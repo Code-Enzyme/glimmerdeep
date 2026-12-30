@@ -111,4 +111,5 @@ TestFlight a few minutes later. Nothing reaches the App Store until somebody pre
 - Uploads need Xcode 26 or later now, and Xcode 27 from April 2027.
 - App Store Connect wants the new age-rating questions answered by 12 January 2027.
 - Builds made with the iOS 27.1 SDK or later need screenshots of the folding iPhone from April 2027. The app already fits both of its
-  screens.
+  screens. Its outer one keeps a strip on the right for the clock and the camera: backgrounds run under it, and nothing to read or
+  touch does.
