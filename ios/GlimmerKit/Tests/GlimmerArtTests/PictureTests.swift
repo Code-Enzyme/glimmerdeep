@@ -63,4 +63,16 @@ import Testing
     }
     for tool in PaintTool.allCases { #expect(book[PictureName.tool(tool)] != nil) }
   }
+
+  /// The editor's cave runs under the side strip of a folding iPhone, and its grid stays where fingers paint it.
+  @Test func theEditorsGridStaysClearOfTheEdgesThePhoneKeeps() throws {
+    let cavern = Cavern(seed: 3)
+    let picture = CavernPicture(lantern: content.lanterns[0])
+    func sprites(_ drawings: [Drawing]) -> [Sprite] { drawings.compactMap { if case .sprite(let s) = $0 { s } else { nil } } }
+    let plain = sprites(picture.drawings(cavern, width: 382, height: 500))
+    let wide = sprites(picture.drawings(cavern, width: 486, height: 500, left: 20, right: 84))
+    #expect(wide.count == plain.count)
+    #expect(wide[0].x == 0 && wide[0].width == 486, "the cave reaches both edges")
+    for (a, b) in zip(plain, wide).dropFirst() { #expect(b.x == a.x + 20 && b.y == a.y && b.width == a.width) }
+  }
 }

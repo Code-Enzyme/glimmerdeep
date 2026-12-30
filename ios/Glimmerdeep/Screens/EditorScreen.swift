@@ -25,7 +25,7 @@ struct EditorScreen: View {
           HStack(spacing: 0) {
             canvas(cavern)
             ScrollView { LazyVGrid(columns: [GridItem(.fixed(76)), GridItem(.fixed(76))], spacing: 8) { ForEach(game.met.tools, content: tool) }.padding(10) }
-              .frame(width: 184).background(Color.plumBar)
+              .frame(width: 184).background { Color.plumBar.ignoresSafeArea(edges: .horizontal) }
           }
         } else {
           canvas(cavern)
@@ -40,21 +40,23 @@ struct EditorScreen: View {
   private func canvas(_ cavern: Cavern) -> some View {
     let picture = CavernPicture(lantern: game.save.lanternInUse)
     // drawn once for each change, not once a frame
-    var last: (size: CGSize, drawings: [Drawing])?
-    let draw = { (size: CGSize, _: TimeInterval) -> [Drawing] in
-      if let last, last.size == size { return last.drawings }
-      let drawings = picture.drawings(cavern, width: size.width, height: size.height)
-      last = (size, drawings)
+    var last: (size: CGSize, left: Double, drawings: [Drawing])?
+    func draw(_ size: CGSize, left: Double, right: Double) -> [Drawing] {
+      if let last, last.size == size, last.left == left { return last.drawings }
+      let drawings = picture.drawings(cavern, width: size.width, height: size.height, left: left, right: right)
+      last = (size, left, drawings)
       return drawings
     }
     return GeometryReader { space in
       let size = space.size
+      let kept = space.safeAreaInsets   // only the cave runs into it
       ZStack {
-        DrawingView(isStill: true, draw: draw)
+        DrawingView(isStill: true) { size, _ in draw(size, left: kept.leading, right: kept.trailing) }
+          .padding(.leading, -kept.leading).padding(.trailing, -kept.trailing)
         PaintArea(game: game, cavern: cavern, layout: CavernPicture.layout(cavern, width: size.width, height: size.height))
       }
     }
-    .background(Color.plum).clipped()
+    .background(Color.plum)
   }
 
   private var tray: some View {

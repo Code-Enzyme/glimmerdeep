@@ -105,8 +105,10 @@ public struct CavernPicture {
       columns: cavern.width, rows: cavern.height)
   }
 
-  public func drawings(_ cavern: Cavern, width: Double, height: Double) -> [Drawing] {
-    let l = Self.layout(cavern, width: width, height: height)
+  /// The cave fills the whole size, and the grid stays clear of `left` and `right`, which a folding iPhone keeps for itself.
+  public func drawings(_ cavern: Cavern, width: Double, height: Double, left: Double = 0, right: Double = 0) -> [Drawing] {
+    var l = Self.layout(cavern, width: width - left - right, height: height)
+    l.x += left
     let size = l.tile
     let rows = cavern.map.map(Array.init)
     var out: [Drawing] = []

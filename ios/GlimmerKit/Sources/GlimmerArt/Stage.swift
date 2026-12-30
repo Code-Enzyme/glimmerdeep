@@ -115,9 +115,10 @@ public final class Stage {
   private let clock: () -> Double
   private var width = 0.0
   private var height = 0.0
-  /// What the phone keeps for itself on either side.
+  /// What the phone keeps for itself at the edges.
   private var left = 0.0
   private var right = 0.0
+  private var bottom = 0.0
   private var ground: [Ground] = []
   private var anim: Animation?
   private var celebration: Celebration?
@@ -282,12 +283,14 @@ public final class Stage {
     }
   }
 
-  /// The cave fills the whole size. The grid stays clear of `left` and `right`, where a folding iPhone has its clock and camera.
-  public func resize(width: Double, height: Double, left: Double = 0, right: Double = 0) {
+  /// The cave fills the whole size. The grid stays clear of `left` and `right`, where a folding iPhone has its clock and camera,
+  /// and of `bottom`, where the home bar lies.
+  public func resize(width: Double, height: Double, left: Double = 0, right: Double = 0, bottom: Double = 0) {
     self.width = width
     self.height = height
     self.left = left
     self.right = right
+    self.bottom = bottom
     arrange()
   }
 
@@ -295,16 +298,17 @@ public final class Stage {
   /// screen when six of them would fill its shorter side.
   private func arrange() {
     let room = width - left - right
-    guard let state, room > 1, height > 1 else {
+    let tall = height - bottom
+    guard let state, room > 1, tall > 1 else {
       layout = nil
       return
     }
-    let short = min(room, height)
+    let short = min(room, tall)
     let margin = min(max((short * 0.025).jsRounded, 8), 20)
-    let fits = min((room - margin * 2) / Double(state.width), (height - margin * 2) / Double(state.height)).rounded(.down)
+    let fits = min((room - margin * 2) / Double(state.width), (tall - margin * 2) / Double(state.height)).rounded(.down)
     let tile = min(max(fits, 12), max(96, (short / 6).rounded(.down)))
     layout = Layout(
-      tile: tile, x: left + ((room - tile * Double(state.width)) / 2).jsRounded, y: ((height - tile * Double(state.height)) / 2).jsRounded,
+      tile: tile, x: left + ((room - tile * Double(state.width)) / 2).jsRounded, y: ((tall - tile * Double(state.height)) / 2).jsRounded,
       columns: state.width, rows: state.height)
   }
 

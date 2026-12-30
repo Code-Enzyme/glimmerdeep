@@ -283,7 +283,8 @@ struct TopBar<Trailing: View>: View {
       .accessibilityElement(children: .combine)
       if isMirrored { round } else { trailing }
     }
-    .padding(.horizontal, 10)
+    // clear of the wide round corners of an open folding iPhone, which has nothing above this bar
+    .padding(.horizontal, room.width >= 600 ? 22 : 10).padding(.top, room.width >= 600 ? 8 : 0)
   }
 
   private var round: some View { RoundButton(icon: icon, label: back, action: goBack) }

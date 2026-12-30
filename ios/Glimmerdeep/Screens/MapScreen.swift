@@ -20,7 +20,7 @@ struct MapScreen: View {
             Spacer(minLength: 0)
             foot
           }
-          .frame(width: 340)
+          .frame(width: min(380, room.width / 2))
         }
       } else {
         GameTitle(size: room.isRoomy ? 56 : room.isShort || room.isNarrow ? 34 : 40)

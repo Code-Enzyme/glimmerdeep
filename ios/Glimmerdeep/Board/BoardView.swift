@@ -26,7 +26,7 @@ final class BoardUIView: DrawingSKView {
       drawing.draw = { [weak self, weak next] size, now in
         guard let next else { return [] }
         let kept = self?.safeAreaInsets ?? .zero
-        next.stage.resize(width: size.width, height: size.height, left: kept.left, right: kept.right)
+        next.stage.resize(width: size.width, height: size.height, left: kept.left, right: kept.right, bottom: kept.bottom)
         return next.stage.frame(at: now * 1000)
       }
       isAccessibilityElement = true

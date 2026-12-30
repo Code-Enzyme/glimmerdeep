@@ -315,6 +315,10 @@ private func box(_ parts: [Shape.Part]) -> (Double, Double, Double, Double) {
     #expect(stage.layout?.tile == plain.tile)
     #expect(stage.layout?.x == plain.x + 84)
 
+    // open and on its side, the bar at the bottom of the screen lies over the cave too
+    stage.resize(width: 382, height: 534, bottom: 34)
+    #expect(stage.layout == plain)
+
     stage.resize(width: 466, height: 500, right: 84)
     let cave = stage.frame(at: 0).compactMap { if case .sprite(let s) = $0 { s } else { nil } }
     #expect(cave.contains { $0.x <= 0 && $0.x + $0.width >= 466 }, "the cave reaches both edges of the screen")

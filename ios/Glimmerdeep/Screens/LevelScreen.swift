@@ -58,7 +58,7 @@ struct LevelScreen: View {
     BoardView(play: play, isStill: look.isStill)
       .background(Color.plum)
       .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
-      .ignoresSafeArea(edges: .horizontal)   // the cave fills a folding iPhone's side strip; the grid stays out of it
+      .ignoresSafeArea(edges: [.horizontal, .bottom])   // the cave runs to the edges of the screen; the grid stays clear of them
   }
 
   // MARK: The top
