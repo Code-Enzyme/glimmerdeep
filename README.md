@@ -7,9 +7,10 @@ and follows Wren as a second little light, a gloamling drifts after the lantern 
 around it, and a mirrorbeetle turns the lantern's beam round corners once Wren learns to aim it.
 You never push anything; you decide where the light is.
 
-First visits are guided: the opening levels teach the controls by pointing at things, each new
+The first launch goes from the prologue straight into the first cavern, and Continue on the map always opens the
+next one (SPEC section 34). First visits are guided: the opening levels teach the controls by pointing at things, each new
 creature is met through its rule card, and a stuck player is nudged toward Hint and Undo. The
-Tutorials setting on the map turns all of that off. Holding anything on the board opens its field note,
+Tutorials setting, behind Settings on the map, turns all of that off. Holding anything on the board opens its field note,
 and holding a creature also shows what it will do next turn if Wren waits (SPEC section 21).
 The Comfort setting makes the reading text up to twice as big, swaps in a plain readable font, and
 lets motion follow the phone, stay still, or stay on (SPEC section 22).
@@ -29,11 +30,10 @@ instant hints; a free hint comes every ten minutes anyway. No ads, no energy, no
 sell through Google Play Billing (`android/.../BillingPlugin.java`); debug builds and browsers use a
 free test store, so every purchase can be tried without a Play account (SPEC section 14).
 
-Mossmouth, the first chapter, is played in order. From chapter 2 on, every lit cavern opens the three after
-it, so a player stuck on one always has two others to try; a chapter still opens only once the chapter
-before is finished (SPEC section 29, `src/ui/paths.js`).
+Every chapter is played in order: a cavern opens once the one before it is lit. The Full Expedition opens the
+first cavern of every chapter at once (SPEC section 29, `src/ui/paths.js`).
 
-The Daily Glimmer, the map's first card, is one cavern a day, the same for everyone on the same date:
+The Daily Glimmer, the map's first card once three caverns are lit, is one cavern a day, the same for everyone on the same date:
 light it to keep a streak going, and earn a Glimmer the first time each day. There are 365 caverns, so a cavern
 comes back once a year; `dev/daily-grow.mjs` chose them from the level generator's finds. The Full Expedition opens
 the last six days too, so a missed day can be mended (SPEC section 15).

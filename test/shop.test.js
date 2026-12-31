@@ -6,6 +6,7 @@ import {
   PRODUCTS, CATALOG, FREE_HINT_MS, START_GLIMMER, freshShop, readShop, chapterOpen, hintCost, payHint,
   hintLabel, settle, REVIEW_SALT, REVIEW_HASH, normalCode, redeemCode, skipsOrder,
 } from '../src/ui/shop.js';
+import * as shop from '../src/ui/shop.js';
 import { sha256Hex } from '../src/ui/sha256.js';
 import { createHash } from 'node:crypto';
 
@@ -226,4 +227,33 @@ test('redeemCode: the real code is only a hash, and no short or obvious code ope
     assert.notEqual(redeemCode(shop, guess), 'opened', guess);
   }
   assert.equal(shop.full, false);
+});
+
+// ---------------------------------------------------------------- the offer after chapter 1 (SPEC section 14)
+
+const whelks = { id: 2, name: 'Whelk Grottos' };
+const offer = { chapter: whelks, freeLit: true, creatures: 6, caverns: 144 };
+
+test('offer: with chapter 1 lit, chapter 2 is offered as the next part of the story', () => {
+  const o = shop.storyOffer(offer);
+  assert.equal(o.title, 'Follow the Gloam deeper');
+  assert.equal(o.why, 'You lit all of Mossmouth. Next: the Shellwhelk, which creeps away from your light.');
+  assert.equal(o.text, "6 new creatures, 144 more caverns and the end of Wren's story. Pay once, keep it. No ads.");
+});
+
+test('offer: before chapter 1 is lit, for any other chapter, or for none, there is no story offer', () => {
+  assert.equal(shop.storyOffer({ ...offer, freeLit: false }), null);
+  assert.equal(shop.storyOffer({ ...offer, chapter: { id: 3, name: 'Stumpwood' } }), null);
+  assert.equal(shop.storyOffer({ ...offer, chapter: null }), null);
+});
+
+test('offer: its button carries the price, once there is one', () => {
+  assert.equal(shop.offerButton('$4.99'), 'Continue the expedition · $4.99');
+  assert.equal(shop.offerButton(undefined), 'Continue the expedition');
+});
+
+test('offer: the thank-you names what just opened', () => {
+  assert.equal(shop.fullThanks(whelks, true), 'Thank you! Whelk Grottos is open.');
+  assert.equal(shop.fullThanks(whelks, false), 'Thank you! Whelk Grottos is open, and so is the first cavern of every chapter.');
+  assert.equal(shop.fullThanks(null, false), 'Thank you! The first cavern of every chapter is open now.');
 });

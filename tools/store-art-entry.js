@@ -78,4 +78,69 @@ function feature(w, h) {
   return c.toDataURL('image/jpeg', 0.92);
 }
 
-window.__storeArt = { feature, ready: true };
+// One phone screenshot under its caption: the whole screen, a little smaller, on the cave's plum.
+async function captioned(src, text, share, w, h) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  const band = h * share;
+  const bg = ctx.createRadialGradient(w / 2, 0, 0, w / 2, 0, h * 0.8);
+  bg.addColorStop(0, '#4A3563');
+  bg.addColorStop(0.5, PALETTE.plum);
+  bg.addColorStop(1, '#120C1C');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  // the caption, in one line or two, as big as fits
+  ctx.fillStyle = PALETTE.cream;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const room = w - 120;
+  const words = text.split(' ');
+  let lines = [text];
+  let size = 78;
+  const font = () => { ctx.font = `700 ${size}px ${SERIF}`; };
+  const widest = () => Math.max(...lines.map((l) => ctx.measureText(l).width));
+  font();
+  if (widest() > room) {
+    // break after a sentence if there are two, else at the evenest place
+    const stop = text.indexOf('. ');
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+      const pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+      const cost = Math.max(...pair.map((l) => ctx.measureText(l).width)) - (stop > 0 && pair[0].length === stop + 1 ? w : 0);
+      if (!best || cost < best.cost) best = { cost, pair };
+    }
+    lines = best.pair;
+  }
+  while (widest() > room) {
+    size -= 2;
+    font();
+  }
+  lines.forEach((l, i) => ctx.fillText(l, w / 2, band / 2 + 10 + (i - (lines.length - 1) / 2) * size * 1.16));
+  // the game
+  const sh = h - band - 36;
+  const sw = (sh * img.width) / img.height;
+  const x = (w - sw) / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = 40;
+  ctx.fillStyle = '#120C1C';
+  ctx.beginPath();
+  ctx.roundRect(x, band, sw, sh, 36);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, band, sw, sh, 36);
+  ctx.clip();
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, x, band, sw, sh);
+  ctx.restore();
+  return c.toDataURL('image/jpeg', 0.9);
+}
+
+window.__storeArt = { feature, captioned, ready: true };

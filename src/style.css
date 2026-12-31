@@ -448,6 +448,36 @@ button { font: inherit; color: inherit; -webkit-appearance: none; appearance: no
 
 /* The Field Journal, Store and Lantern buttons: paper buttons just above the settings, in thumb reach. The Journal
    is wide (its count sits under its name); the Store and Lantern are small, an icon over a short label. */
+/* Continue: the next cavern, always in thumb reach (SPEC section 34) */
+.next-row { flex: none; display: flex; justify-content: center; padding: 10px 12px 4px; }
+.next-row[hidden] { display: none; }
+.next-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 560px;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.next-open .lbl { font: 700 19px/1.1 var(--serif); }
+.next-open .val { font: 600 14px/1.15 var(--sans); }
+.settings-toggle {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px calc(8px + var(--safe-b));
+  font: 600 15px/1.2 var(--sans);
+  color: var(--paper-text);
+  background: var(--plum-deep);
+  border: 0;
+  border-top: 2px solid var(--ink);
+}
+.settings-toggle::after { content: ' \25B4'; }
+.settings-toggle[aria-expanded="true"] { padding-bottom: 8px; }
+.settings-toggle[aria-expanded="true"]::after { content: ' \25BE'; }
+.settings[hidden] { display: none; }
 .journal-row { flex: none; display: flex; justify-content: center; gap: 8px; padding: 6px 12px 10px; }
 .journal-open {
   flex: 1 1 auto;
@@ -1082,6 +1112,11 @@ button { font: inherit; color: inherit; -webkit-appearance: none; appearance: no
 .offer p { margin-top: 3px; font: calc(15px * var(--ts))/1.35 var(--serif); color: #3B2A47; }
 .offer .buy { flex: none; min-width: 96px; }
 .offer .buy[aria-disabled="true"] { background: transparent; border-style: dashed; box-shadow: none; }
+/* chapter 2 offered after chapter 1: one offer, its button across the sheet */
+.offer[hidden] { display: none; }
+.story-offer .offer { flex-wrap: wrap; }
+.story-offer .offer-text, .story-offer .offer .buy { flex: 1 1 100%; }
+.story-offer .shop-why { color: var(--ink); }
 .shop-note { min-height: 0; margin-top: 10px; font: 600 calc(15px * var(--ts))/1.35 var(--sans); color: #2F5A3A; }
 .shop-note:empty { display: none; }
 .shop-test { margin-top: 8px; font: 600 14px/1.3 var(--sans); color: #6B4B2A; }

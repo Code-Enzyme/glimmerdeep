@@ -27,6 +27,7 @@ import { reducedMotion, swipeNeed } from './ui/comfort.js';
 import { describeBoard, describeTurn, describeRefusal, describeBack } from './ui/talk.js';
 import { levelOpen, lockedWhy, othersOpen } from './ui/paths.js';
 import { NEWS, newsDue } from './ui/news.js';
+import { nextUp, firstLaunch, dailyShown } from './ui/next.js';
 import { brambleShown } from './ui/bramble.js';
 import { noteAdd, notesReport, versionLabel } from './ui/notes.js';
 import { CRITTERS, critterKind, dailyCritterKind, isFound, markFound, critterJournal } from './ui/critters.js';
@@ -36,7 +37,7 @@ import {
 } from './ui/native.js';
 import {
   PRODUCTS, CATALOG, FREE_CHAPTER, chapterOpen, hintCost, payHint, hintLabel, minutesWord, settle,
-  REVIEW_HASH, redeemCode, skipsOrder,
+  REVIEW_HASH, redeemCode, skipsOrder, storyOffer, offerButton, fullThanks,
 } from './ui/shop.js';
 import { TitleArt } from './ui/title.js';
 import { Tutorial, resolvePoint, STUCK_AFTER } from './ui/tutorial.js';
@@ -165,6 +166,7 @@ let prices = {};
 let buying = false;
 let shopNote = '';
 let shopWhy = '';
+let shopChapter = null;   // the chapter the store was opened for (not the Night Garden), or null
 
 const titleArt = new TitleArt($('title-art'), $('title-stage'));
 
@@ -198,21 +200,21 @@ function chapterLocked(chapter) {
   return !forceUnlock && !chapterOpen(save.shop, chapter.id);
 }
 
-// Buying opens a chapter, never its caverns: they still open by the order as the ones before are lit. Only the
+// Buying opens each chapter's first cavern; the rest still open by the order as the ones before are lit. Only the
 // reviewer code skips the order (SPEC section 14).
 function isUnlocked(def) {
   if (forceUnlock) return true;
   if (chapterLocked(chapterOf(def))) return false;
   if (NIGHT.includes(def)) return puzzleOpen(def, save, NIGHT, LEVELS, skipsOrder(save.shop));
   if (!LEVELS.includes(def) || skipsOrder(save.shop)) return true;
-  return levelOpen(def, CHAPTERS, save.levels);   // one cavern at a time (SPEC section 29)
+  return levelOpen(def, CHAPTERS, save.levels, save.shop.full);   // one cavern at a time (SPEC section 29)
 }
 
 // The stuck nudge (SPEC section 12) points at the other open caverns when there are some (section 29).
 function stuckText() {
   const n = current.adhoc || current.day ? 0 : othersOpen(current.def, LEVELS, isUnlocked, save.levels);
   if (!n) return STUCK_TEXT;
-  const count = n === 1 ? 'one other cavern is' : `${['two', 'three', 'four', 'five'][n - 2] || n} other caverns are`;
+  const count = n === 1 ? 'one other cavern is' : `${['two', 'three', 'four', 'five', 'six', 'seven'][n - 2] || n} other caverns are`;
   return `Stuck? Hint helps a step at a time, and ${count} open on the map.`;
 }
 
@@ -232,6 +234,7 @@ function dailyOpen(day) {
 
 // What the map's card shows (src/ui/map.js dailyCard), or null with no pool.
 function dailyView() {
+  if (!forceUnlock && !dailyShown(save)) return null;   // SPEC section 34
   const t = today();
   const def = dailyLevel(DAILY, t);
   if (!def) return null;
@@ -362,9 +365,39 @@ function showMap() {
   playFrom = null;
   showScreen('map');
   drawMap();
+  chaptersEl.scrollTop = 0;
+}
+
+// Back from a cavern: the map with the next one in view (from the title it opens at the top, with the Daily Glimmer).
+function showMapAtNext() {
+  showMap();
+  const up = upNext();
+  const at = !up ? null : up.kind === 'level' ? chaptersEl.querySelector('.node.next') : chaptersEl.querySelector('.chapter-unlock');
+  if (!at) return;
+  const box = chaptersEl.getBoundingClientRect();
+  const r = at.getBoundingClientRect();
+  chaptersEl.scrollTop += r.top + r.height / 2 - (box.top + box.height / 2);
+}
+
+function upNext() {
+  return nextUp({ chapters: NIGHT.length ? [...CHAPTERS, GARDEN] : CHAPTERS, records: save.levels, isOpen: isUnlocked, isPaid: chapterLocked });
+}
+
+// The Continue button (SPEC section 34): the next cavern, or the next chapter to unlock.
+function drawNext() {
+  const up = upNext();
+  $('next-row').hidden = !up;
+  if (!up) return;
+  const lbl = up.kind === 'chapter' ? 'Follow the story' : firstLaunch(save) ? 'Start' : 'Continue';
+  const val = up.kind === 'chapter' ? `Next: ${up.chapter.name}` : `${levelTitle(up.def)}, ${up.def.name}`;
+  $('btn-next').querySelector('.lbl').textContent = lbl;
+  $('btn-next').querySelector('.val').textContent = val;
+  $('btn-next').setAttribute('aria-label', `${lbl}. ${val}`);
 }
 
 function drawMap() {
+  const scroll = chaptersEl.scrollTop;   // a purchase or a reset redraws the map where it is
+  drawNext();
   applyLantern();
   renderMap(chaptersEl, {
     chapters: NIGHT.length ? [...CHAPTERS, GARDEN] : CHAPTERS,
@@ -409,6 +442,7 @@ function drawMap() {
   });
   for (const lock of chaptersEl.querySelectorAll('.lock')) setIcon(lock, 'lock');
   applyIcons($('workshop-card'));
+  chaptersEl.scrollTop = scroll;
   const j = journal(save, CHAPTERS);
   $('btn-journal').querySelector('.val').textContent = `${j.met} of ${j.total} met`;
   syncSettings();
@@ -446,7 +480,8 @@ function showPage() {
   count.hidden = book.ids.length < 2;
   count.textContent = `Page ${book.index + 1} of ${book.ids.length}`;
   const next = $('story-next');
-  next.textContent = book.reading ? 'Back to journal' : book.index < book.ids.length - 1 ? 'Next page' : 'Continue';
+  next.textContent = book.reading ? 'Back to journal' : book.index < book.ids.length - 1 ? 'Next page'
+    : page.chapter === 0 && firstLaunch(save) ? 'Light the lantern' : 'Continue';
   next.setAttribute('aria-label', next.textContent);
   $('story-scroll').scrollTop = 0;
   if (!book.reading && !save.seen.includes(page.id)) {
@@ -1420,6 +1455,7 @@ function openShop(reason, chapter) {
   cancelWalk();
   queue.length = 0;
   shopNote = '';
+  shopChapter = reason === 'chapter' && chapter && chapter !== GARDEN ? chapter : null;
   if (reason === 'chapter' && chapter === GARDEN) shopWhy = 'The Night Garden is part of the Full Expedition.';
   else if (reason === 'chapter' && chapter) shopWhy = `Chapter ${chapter.id}, ${chapter.name}, is part of the Full Expedition.`;
   else if (reason === 'archive') shopWhy = 'The Daily Glimmer archive is part of the Full Expedition.';
@@ -1429,23 +1465,43 @@ function openShop(reason, chapter) {
   openPanel('shop');
 }
 
+// The free chapter is lit once its last cavern is, which is also when its story page shows.
+function freeChapterLit() {
+  const free = CHAPTERS.find((c) => c.id === FREE_CHAPTER);
+  return !!save.levels[free.levels[free.levels.length - 1].id];
+}
+
 function renderShop() {
+  const offer = storyOffer({
+    chapter: shopChapter,
+    freeLit: freeChapterLit(),
+    creatures: CHAPTERS.filter((c) => c.id !== FREE_CHAPTER && c.species).length,
+    caverns: NEXT_PAID,
+  });
+  $('shop').classList.toggle('story-offer', !!offer);
+  $('shop-title').textContent = offer ? offer.title : 'Store';
+  $('shop-jar-offer').hidden = !!offer;
+  const close = $('shop-close');
+  close.textContent = offer && !save.shop.full ? 'Not now' : 'Close';
+  close.setAttribute('aria-label', offer && !save.shop.full ? 'Not now, close the store' : 'Close the store');
   const why = $('shop-why');
-  why.textContent = shopWhy;
-  why.hidden = !shopWhy;
+  why.textContent = offer ? offer.why : shopWhy;
+  why.hidden = !why.textContent;
   const later = CHAPTERS.filter((c) => c.id !== FREE_CHAPTER);
   const span = (later.length ? `Chapters ${later[0].id} to ${later[later.length - 1].id}` : 'Every chapter')
     + (NIGHT.length ? ' and the Night Garden' : '');
-  $('shop-full-text').textContent = `${span}: ${NEXT_PAID} more caverns and the rest of Wren's story. One payment, no ads.`;
+  $('shop-full-text').textContent = offer ? offer.text : `${span}: ${NEXT_PAID} more caverns and the rest of Wren's story. One payment, no ads.`;
   const cost = hintCost(save.shop, Date.now());
   const jar = CATALOG.find((p) => p.id === PRODUCTS.jar);
   $('shop-jar-text').textContent = `${jar.glimmer} instant hints. You have ${save.shop.glimmer} Glimmer, and `
     + (cost.kind === 'free' ? 'a free hint is ready now.' : `the next free hint comes in ${minutesWord(cost.waitMs)}.`);
   const full = $('shop-full');
   const owned = !!save.shop.full;
-  full.textContent = owned ? 'Owned' : (prices[PRODUCTS.full] || '…');
-  full.setAttribute('aria-label', owned ? 'Full Expedition owned' : `Buy the Full Expedition, ${prices[PRODUCTS.full] || 'price loading'}`);
-  setDisabled(full, owned || !store || buying);
+  const enter = owned && shopChapter;   // just bought for this chapter: the button goes there
+  full.textContent = enter ? `Enter chapter ${shopChapter.id}` : owned ? 'Owned'
+    : offer ? offerButton(prices[PRODUCTS.full]) : (prices[PRODUCTS.full] || '…');
+  full.setAttribute('aria-label', enter ? `Enter chapter ${shopChapter.id}, ${shopChapter.name}` : owned ? 'Full Expedition owned' : `Buy the Full Expedition, ${prices[PRODUCTS.full] || 'price loading'}`);
+  setDisabled(full, enter ? buying : owned || !store || buying);
   const buyJar = $('shop-jar');
   buyJar.textContent = prices[PRODUCTS.jar] || '…';
   buyJar.setAttribute('aria-label', `Buy a Glimmer jar, ${prices[PRODUCTS.jar] || 'price loading'}`);
@@ -1473,7 +1529,7 @@ function applyPurchases(purchases) {
 }
 
 function thanks(granted) {
-  if (granted.includes(PRODUCTS.full)) return 'Thank you! New caverns open as you light the ones before.';
+  if (granted.includes(PRODUCTS.full)) return fullThanks(shopChapter, freeChapterLit());
   const jar = CATALOG.find((p) => p.id === PRODUCTS.jar);
   const n = granted.filter((id) => id === PRODUCTS.jar).length * jar.glimmer;
   return `Thank you! ${n} Glimmer added.`;
@@ -1826,12 +1882,12 @@ onClick($('result-next'), () => {
     // the end of the free chapter: its story page, then the map with the store open
     const chapter = chapterOf(next);
     leaveResult(() => {
-      showMap();
+      showMapAtNext();
       openShop('chapter', chapter);
     });
     return;
   }
-  leaveResult(next ? () => openLevel(next) : showMap);
+  leaveResult(next ? () => openLevel(next) : showMapAtNext);
 });
 onClick($('result-replay'), () => {
   play('ui');
@@ -1844,8 +1900,14 @@ onClick($('result-map'), () => {
 
 function startPlaying() {
   play('ui');
-  openBook(storyDue(save, CHAPTERS, { at: 'play' }), {
+  const due = storyDue(save, CHAPTERS, { at: 'play' });
+  openBook(due, {
     then: () => {
+      // the first launch goes from the prologue straight into the first cavern (SPEC section 34)
+      if (due.includes('prologue') && firstLaunch(save)) {
+        openLevel(LEVELS[0]);
+        return;
+      }
       showMap();
       openNews(newsDue(save.news));   // what changed since the last visit (SPEC section 30)
     },
@@ -2010,7 +2072,15 @@ onClick($('btn-shop'), () => {
   openShop();
 });
 onClick($('shop-full'), () => {
-  if (!isDisabled($('shop-full'))) buy(PRODUCTS.full);
+  if (isDisabled($('shop-full'))) return;
+  if (!save.shop.full) {
+    buy(PRODUCTS.full);
+    return;
+  }
+  play('ui');
+  const def = shopChapter.levels[0];
+  closePanel();
+  openLevel(def);
 });
 onClick($('shop-jar'), () => {
   if (!isDisabled($('shop-jar'))) buy(PRODUCTS.jar);
@@ -2092,6 +2162,22 @@ onClick($('tab-critters'), () => {
   renderJournal();
 });
 
+onClick($('btn-next'), () => {
+  const up = upNext();
+  if (!up) return;
+  play('ui');
+  if (up.kind === 'level') openLevel(up.def);
+  else openShop('chapter', up.chapter);
+});
+// The settings stay folded away until asked for, and stay as they were left until the app closes.
+onClick($('btn-settings'), () => {
+  play('ui');
+  const open = $('settings').hidden;
+  if (!open && panel === 'confirm') closePanel();
+  $('settings').hidden = !open;
+  $('btn-settings').setAttribute('aria-expanded', open ? 'true' : 'false');
+  layoutMap(chaptersEl);
+});
 onClick($('set-sound'), () => toggleSetting('sound'));
 onClick($('set-contrast'), () => toggleSetting('contrast'));
 onClick($('set-tutorials'), () => toggleSetting('tutorials'));
@@ -2142,7 +2228,7 @@ function backLabel() {
 function backFromLevel() {
   if (playFrom === 'editor' && editing && cavernNow()) openEditor(editing.index);
   else if (playFrom) showWorkshop();
-  else showMap();
+  else showMapAtNext();
 }
 
 function showWorkshop() {

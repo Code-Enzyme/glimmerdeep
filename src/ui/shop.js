@@ -43,8 +43,8 @@ export function chapterOpen(shop, chapterId) {
   return chapterId === FREE_CHAPTER || !!(shop && shop.full);
 }
 
-// Whether the level order is skipped (SPEC section 14): only after the reviewer code. Buying opens the chapters,
-// and their caverns still open one by one as the ones before are lit.
+// Whether the level order is skipped (SPEC section 14): only after the reviewer code. Buying opens the first cavern
+// of every chapter (src/ui/paths.js), and the rest still open one by one as the ones before are lit.
 export function skipsOrder(shop) {
   return !!(shop && shop.review === true);
 }
@@ -115,6 +115,29 @@ export function settle(shop, purchases) {
     }
   }
   return { granted, confirm };
+}
+
+// ---------------------------------------------------------------- the offer after chapter 1 (SPEC section 14)
+
+// Chapter 2 offered as the next part of the story, once the free chapter is lit. chapter: the one asked for, or null.
+// -> { title, why, text }, or null when the plain store shows
+export function storyOffer({ chapter, freeLit, creatures, caverns }) {
+  if (!chapter || chapter.id !== FREE_CHAPTER + 1 || !freeLit) return null;
+  return {
+    title: 'Follow the Gloam deeper',
+    why: 'You lit all of Mossmouth. Next: the Shellwhelk, which creeps away from your light.',
+    text: `${creatures} new creatures, ${caverns} more caverns and the end of Wren's story. Pay once, keep it. No ads.`,
+  };
+}
+
+export function offerButton(price) {
+  return price ? `Continue the expedition · ${price}` : 'Continue the expedition';
+}
+
+// After buying the Full Expedition. chapter: the one the store was opened for, or null.
+export function fullThanks(chapter, freeLit) {
+  if (!chapter) return 'Thank you! The first cavern of every chapter is open now.';
+  return `Thank you! ${chapter.name} is open${freeLit ? '' : ', and so is the first cavern of every chapter'}.`;
 }
 
 // ---------------------------------------------------------------- the reviewer code

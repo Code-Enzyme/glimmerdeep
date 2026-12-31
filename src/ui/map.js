@@ -46,7 +46,7 @@ function dailyCard(d) {
   streak.id = 'daily-streak';
   words.appendChild(streak);
   main.appendChild(words);
-  const play = el('button', 'btn primary daily-play');
+  const play = el('button', 'btn daily-play');
   play.id = 'daily-play';
   play.type = 'button';
   play.setAttribute('aria-label', `Play today's Daily Glimmer, ${d.name}`);
