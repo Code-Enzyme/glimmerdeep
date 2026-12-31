@@ -23,6 +23,20 @@ secret). Because every build carries the same key, a new APK installs over an ol
 `adb install -r` and keeps the save. Debug builds install as their own app, **Glimmerdeep Dev**
 (`com.codeenzyme.glimmerdeep.debug`), beside the copy Google Play installs.
 
+## iPhone and iPad
+
+`.github/workflows/ios.yml` runs when `ios/`, `src/` or an `ios-` tool changes, on every branch.
+
+1. **Rules and drawings** (Linux): the levels, words and sounds in `ios/` are the web game's, and the Swift package's tests.
+2. **Build the app**, then **iPhone 17 Pro Max**, **iPhone SE** and **13-inch iPad** (a Mac each): plays the app, buys and refunds
+   against Xcode's own App Store, and uploads what it photographed as `screenshots-…`. Small copies are in the job's log.
+
+`.github/workflows/ios-oldest.yml` does the same on an iPhone 8 with iOS 16, the oldest version the app supports.
+
+These run on GitHub's Intel Macs, because the Apple silicon ones are often all taken. They are slow: `tools/ios-play.sh` waits
+until a new simulator has calmed down, and starts the tests a second time only if none had begun. The purchase tests run on iOS 26.2: in the
+26.5 simulator the test App Store only works inside Xcode ([Apple's forum](https://developer.apple.com/forums/thread/826971)).
+
 ## Release
 
 `.github/workflows/release.yml` runs by hand (Actions → Release → Run workflow) or on a `v*` tag. It runs the

@@ -1,0 +1,53 @@
+{
+  "identifier" : "6D1C1B0A",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6D1C1B01",
+      "localizations" : [
+        {
+          "description" : "10 instant hints.",
+          "displayName" : "Glimmer jar",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "glimmer_10",
+      "referenceName" : "Glimmer jar",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "6D1C1B02",
+      "localizations" : [
+        {
+          "description" : "Every chapter, the Night Garden and the rest of Wren's story.",
+          "displayName" : "Full Expedition",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "full_expedition",
+      "referenceName" : "Full Expedition",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

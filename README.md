@@ -111,6 +111,12 @@ artifacts (`glimmerdeep-debug-apk`) and install it with `adb install -r app-debu
 share one key (`android/app/debug.keystore`), so a new build updates the old one and keeps the save. A debug
 build installs as **Glimmerdeep Dev**, its own app beside the copy from Google Play.
 
+## The iPhone and iPad app
+
+`ios/` is a native version in Swift (SwiftUI, SpriteKit, StoreKit 2) for iOS 16 and later. It plays the same levels with the
+same rules, art and sounds, exported from here and checked turn by turn. Open `ios/Glimmerdeep.xcodeproj` in Xcode 26, or
+see `docs/IOS.md`.
+
 ## Releasing
 
 `docs/RELEASE.md` walks through a Google Play release: making the upload key (`tools/make-upload-key.sh`),
@@ -134,6 +140,7 @@ tester copies into their feedback (SPEC section 33).
 | `tools/` | Build, level verifier, icon maker, store art, upload key |
 | `dev/` | Browser and device checks, plus the level-design search scripts |
 | `android/` | The Capacitor Android project |
+| `ios/` | The native iPhone and iPad app, its tests and its App Store texts (`docs/IOS.md`) |
 | `store/` | The Play listing: text, icon, feature graphic, screenshots, privacy policy (`docs/RELEASE.md`) |
 
 ## Working on it

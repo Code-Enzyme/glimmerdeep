@@ -1,0 +1,41 @@
+Glimmerdeep is a turn-based puzzle game. It needs no account, no sign-in and no internet connection, except to buy. It collects no data, has no ads, and holds no third-party code.
+
+HOW TO PLAY
+Tap Play, then swipe on the board to walk. Plant puts the lantern down. A cavern is done when every Glowbud blooms in the light. Undo takes back any move. Hint helps a step at a time: tap it three times to see the whole way.
+
+IN-APP PURCHASES
+Map, then Store (at the bottom).
+- Full Expedition (full_expedition, non-consumable): opens chapters 2 to 7, the Night Garden and the last six Daily Glimmers. After buying it from a locked chapter, "Enter chapter 2" opens the first of the new caverns at once.
+- Glimmer jar (glimmer_10, consumable): 10 instant hints. They never expire.
+Restore is in the same sheet, beside Close.
+
+WHAT OPENS LATER
+- The Workshop, where players paint their own caverns, opens when cavern 1-19 is lit. A cavern can be shared as a short text code through the system's share sheet, or typed in under "Play a code". A code holds only a cavern: it unlocks nothing, and there is no server, no gallery and no way to reach other players.
+- The Night Garden, 30 harder caverns, opens when cavern 7-19 is lit and the chapters have earned 100 star moss.
+
+A WAY THROUGH CHAPTER 1
+N, E, S and W are swipes up, right, down and left. L is the lantern button (Plant, then Pick up), Z is Wait.
+1-1 EEEEE
+1-2 SSSSEENNL
+1-3 EESEWWWWS
+1-4 WWSSSNNNEEESSSS
+1-5 EESSLLNNWWWWSSS
+1-6 NSLNZSLESEWNNEEES
+1-7 NESWLNZSLNEEENENNWWWW
+1-8 NESSSSWNENNLSNLSWWWWNN
+1-9 NNWNWSEESESWWWNNNEEEEESS
+1-10 ENNNESWSSWWWNSEEESENWWWWNN
+1-11 NWSLNSLNEEESESSSWWW
+1-12 SSEENNWWSWNEEESSWSSWWNL
+1-13 NEESSWWNNNWWSSSWWNN
+1-14 ESEEEZWWWWLNSLNENEEENNWWWW
+1-15 ENWLSNLSEEEENNWWNWW
+1-16 SSSNNNEESSSENWNNWWSSSWWWNN
+1-17 SWSWLNSLNEENNEESSSS
+1-18 SSWSSWWWNESEENNESWSWWNWNNE
+1-19 WWSEENWWWWWSSSSEEENL
+
+ACCESSIBILITY
+VoiceOver reads the board and can play it: arrow buttons appear, and the board has actions to step. Map, Settings, Comfort has text size, a readable font, motion, arrows and a left-handed layout.
+
+Contact: app.dev@codeenzyme.com

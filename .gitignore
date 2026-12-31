@@ -12,3 +12,9 @@ www/
 keystore.properties
 # ...except the shared debug key, which is public on purpose (see android/app/build.gradle)
 !android/app/debug.keystore
+
+# Swift and Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/

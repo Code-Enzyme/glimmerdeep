@@ -1,0 +1,144 @@
+name: iOS
+
+# The native iPhone and iPad version in ios/ (docs/IOS.md). Runs when it, or the game it is made from, changes.
+on:
+  push:
+    paths: ['ios/**', 'src/**', 'tools/ios-*', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    name: Rules and drawings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Levels and words are the web game's
+        run: node tools/ios-export.mjs --check
+      - name: Sounds are the web game's
+        run: node tools/ios-sounds.mjs --check
+      - name: Swift tests
+        run: swift test
+        working-directory: ios/GlimmerKit
+
+  # On Intel Macs: GitHub is short of Apple silicon ones, and has dropped this job for want of one.
+  build:
+    name: Build the app
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        timeout-minutes: 15
+        run: |
+          xcodebuild build-for-testing -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -80
+              tail -30 build.log
+              exit 1
+            }
+          grep -E "^/.*warning:" build.log | sort -u | head -60 || true
+          tar -czf products.tgz -C build/Build/Products .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: products
+          path: products.tgz
+          retention-days: 3
+
+  release:
+    name: The App Store build
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build it for a real iPhone, unsigned
+        timeout-minutes: 20
+        run: |
+          xcodebuild archive -project ios/Glimmerdeep.xcodeproj -scheme Glimmerdeep -destination "generic/platform=iOS" \
+            -archivePath Glimmerdeep.xcarchive CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -80
+              tail -30 build.log
+              exit 1
+            }
+          grep -E "^/.*warning:" build.log | sort -u | head -60 || true
+      - name: What is inside
+        run: |
+          app=Glimmerdeep.xcarchive/Products/Applications/Glimmerdeep.app
+          du -sh "$app"
+          plutil -p "$app/Info.plist"
+          lipo -archs "$app/Glimmerdeep"
+          # the ways tests start the app must not be in it
+          if strings "$app/Glimmerdeep" | grep GLIMMER_; then echo "test switches in the App Store build"; exit 1; fi
+          for file in PrivacyInfo.xcprivacy Assets.car sounds.flac; do test -f "$app/$file"; done
+          for key in UILaunchScreen UIApplicationSceneManifest ITSAppUsesNonExemptEncryption MinimumOSVersion; do plutil -extract "$key" xml1 -o /dev/null "$app/Info.plist"; done
+
+  app:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the purchases are tested on iOS 26.2: the test App Store in the 26.5 simulator works only inside Xcode (Apple's FB22237318)
+          - { name: iPhone 17 Pro Max, id: iphone, type: iPhone-17-Pro-Max, ios: '26.2', tests: PlayTests, own: true }
+          - { name: iPhone SE, id: small, type: iPhone-SE-3rd-generation, ios: '', tests: PlayTests }
+          - { name: 13-inch iPad, id: ipad, type: iPad-Pro-13-inch-M4-8GB, ios: '', tests: PlayTests }
+          # these take photos, and may take one again (tools/ios-play.sh)
+          - { name: App Store screenshots (iPhone), id: iphone, part: -store, type: iPhone-17-Pro-Max, ios: '26.2', tests: StoreShots, photos: 1 }
+          - { name: App Store screenshots (iPad), id: ipad, part: -store, type: iPad-Pro-13-inch-M4-8GB, ios: '', tests: StoreShots, photos: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: products
+      - name: Start the simulator
+        timeout-minutes: 20
+        run: |
+          mkdir products && tar -xzf products.tgz -C products
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("${{ matrix.ios }}")))] | last | .identifier')
+          echo "$runtime"
+          device=$(xcrun simctl create "Glimmerdeep" "com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}" "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$device" -b
+      - name: The app's own tests, and the App Store
+        if: matrix.own
+        timeout-minutes: 30
+        run: tools/ios-play.sh "$DEVICE" own.xcresult -xctestrun products/*.xctestrun -only-testing:GlimmerdeepTests
+      - name: Play
+        if: success() || failure()
+        timeout-minutes: 60
+        env:
+          PHOTOS: ${{ matrix.photos }}
+        run: tools/ios-play.sh "$DEVICE" play.xcresult -xctestrun products/*.xctestrun -only-testing:GlimmerdeepUITests/${{ matrix.tests }}
+      - name: Collect the screenshots
+        if: always()
+        run: tools/ios-photos.sh shots "${{ matrix.id }}"
+      - name: Photos, in the log
+        if: always()
+        run: |
+          cd shots
+          for photo in *; do
+            # the App Store's stay full size, for tools/ios-store-art.cjs; so does the store sheet, which App Review asks for
+            case "$photo" in *-store-* | iphone-13-store*) as=(-s formatOptions 88) ;; *every-picture*) as=(-s formatOptions 70 -Z 2600) ;; *) as=(-s formatOptions 60 -Z 900) ;; esac
+            sips -s format jpeg "${as[@]}" "$photo" --out /tmp/small.jpg > /dev/null 2>&1 || continue   # not a picture
+            base64 -b 4000 -i /tmp/small.jpg | sed "s/^/PHOTO ${photo%.*} /"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.id }}${{ matrix.part }}
+          path: shots
+          if-no-files-found: ignore
