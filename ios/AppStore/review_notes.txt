@@ -1,5 +1,8 @@
 Glimmerdeep is a turn-based puzzle game. It needs no account, no sign-in and no internet connection, except to buy. It collects no data, has no ads, and holds no third-party code.
 
+PURPOSE AND AUDIENCE
+A calm logic game about light: creatures move toward or away from a lantern, and the player decides where it stands. It is for anyone who enjoys thinking puzzles at their own pace, with no clock, no lives and unlimited undo. It is not in the Kids category.
+
 HOW TO PLAY
 Tap Play, then swipe on the board to walk. Plant puts the lantern down. A cavern is done when every Glowbud blooms in the light. Undo takes back any move. Hint helps a step at a time: tap it three times to see the whole way.
 
@@ -37,5 +40,14 @@ N, E, S and W are swipes up, right, down and left. L is the lantern button (Plan
 
 ACCESSIBILITY
 VoiceOver reads the board and can play it: arrow buttons appear, and the board has actions to step. Map, Settings, Comfort has text size, a readable font, motion, arrows and a left-handed layout.
+
+EXTERNAL SERVICES
+Only Apple's App Store (StoreKit), for the two purchases. There is no server of ours, no sign-in, analytics, data provider or AI service.
+
+REGIONS
+The game is the same in every region where it is offered. Prices show in the local currency.
+
+REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+Neither applies. The caverns, art and sounds were made for this game.
 
 Contact: app.dev@codeenzyme.com
