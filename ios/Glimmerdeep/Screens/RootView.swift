@@ -18,9 +18,10 @@ struct RootView: View {
       .ignoresSafeArea(.keyboard)   // only a sheet makes way for the keyboard
       SheetHost(game: game)
     }
+    .background { KeyCatcher(isListening: game.sheet != .code) { game.handle($0) } }
+    .modifier(UpdateGate())
     .environment(\.look, look)
     .tracking(look.tracking)
-    .background { KeyCatcher(isListening: game.sheet != .code) { game.handle($0) } }
     // the few system controls, such as the text field's cursor, follow the lantern
     .tint(.amber)
     .dynamicTypeSize(.large)   // sizes grow through `look.scale`, which knows what may grow

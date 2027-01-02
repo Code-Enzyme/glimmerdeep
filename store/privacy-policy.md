@@ -1,10 +1,10 @@
 # Glimmerdeep privacy policy
 
-Last updated: 23 November 2026
+Last updated: 2 January 2027
 
-Glimmerdeep collects nothing and sends nothing. Your progress stays on your phone, and purchases go through Google Play.
+Glimmerdeep collects nothing. Your progress stays on your phone, and purchases and updates go through Google Play.
 
-Glimmerdeep is a puzzle game for Android made by Code Enzyme. This page says what the game keeps, where it keeps it, and what leaves your phone. The short answer is: nothing leaves it unless you send it yourself.
+Glimmerdeep is a puzzle game for Android made by Code Enzyme. This page says what the game keeps, where it keeps it, and what leaves your phone. The short answer is: your progress never leaves it unless you send it yourself.
 
 ## What the game keeps
 
@@ -17,6 +17,10 @@ Your progress is deleted when you uninstall the game, clear its storage, or choo
 ## Purchases
 
 The Full Expedition and Glimmer jars are sold through Google Play. Google takes the payment and handles your payment details under Google's own privacy policy (https://policies.google.com/privacy). The game only learns which purchases you own; it never sees your card or account details.
+
+## Updates
+
+An old version has to be updated before you can play on. So when you open the game, at most once an hour, it asks Google Play on your phone for a newer version. Google's own software for this gives Google Play details of your device and the version of the game, which Google handles under its privacy policy. None of it comes to us. You can still play without an internet connection.
 
 ## Things you choose to share
 
