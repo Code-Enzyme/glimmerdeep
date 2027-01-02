@@ -103,7 +103,12 @@ Answer each task on the Dashboard as below.
   could unintentionally appeal to children, answer honestly; the art is soft and the creatures are cute.
 - **News app:** No.
 - **Data safety:** **No**, the app does not collect or share any of the required user data types. The game
-  sends nothing off the phone: no server, no analytics, no ads, no accounts. Payments are handled by Google
+  sends nothing to us: no server, no analytics, no ads, no accounts. Google's update library (SPEC section 35)
+  gives Google Play the device's details, the app's version and its modules, encrypted and passed to no one
+  else, to tell whether an update is available
+  ([Google's note](https://developer.android.com/guide/playcore/in-app-updates), which leaves this answer to
+  you). The cautious answer is App info and performance, Other: collected, not shared, required, for app
+  functionality. Payments are handled by Google
   Play's billing system, which takes them from the player directly; the game only learns which products the
   player owns. Google's help counts data as collected only when it leaves the phone from your app. If you
   would rather be cautious, declare Financial info, Purchase history: collected, not shared, required, for

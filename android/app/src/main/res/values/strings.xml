@@ -4,4 +4,8 @@
     <string name="title_activity_main">Glimmerdeep</string>
     <string name="package_name">com.codeenzyme.glimmerdeep</string>
     <string name="custom_url_scheme">com.codeenzyme.glimmerdeep</string>
+    <!-- The update screen (UpdateScreen.java): all an old version shows once Google Play has a newer one -->
+    <string name="update_title">Update to keep playing</string>
+    <string name="update_body">There is a newer Glimmerdeep, and this version has stopped working. The update is free, and your progress and purchases stay as they are.</string>
+    <string name="update_action">Update now</string>
 </resources>

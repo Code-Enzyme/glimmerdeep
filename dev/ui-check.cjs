@@ -3433,7 +3433,7 @@ async function main() {
 
   async function aboutChecks() {
     console.log('about');
-    const PRIVACY = 'Glimmerdeep collects nothing and sends nothing. Your progress stays on this phone, and purchases go through Google Play.';
+    const PRIVACY = 'Glimmerdeep collects nothing. Your progress stays on this phone, and purchases and updates go through Google Play.';
     const shop = { full: false, glimmer: 3, freeAt: 0, paid: [] };
     const a = await phone({ tag: 'about', seed: { levels: {}, seen: STORY.map((pg) => pg.id), critters: [], shop, settings: { tutorials: false } } });
     const t = async (sel) => ((await a.page.locator(sel).textContent()) || '').trim();

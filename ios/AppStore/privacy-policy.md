@@ -1,10 +1,10 @@
 # Glimmerdeep privacy policy for iPhone and iPad
 
-Last updated: 29 December 2026
+Last updated: 2 January 2027
 
-Glimmerdeep collects nothing and sends nothing. Your progress stays on this device, and purchases go through the App Store.
+Glimmerdeep collects nothing. Your progress stays on this device, and purchases and updates go through the App Store.
 
-Glimmerdeep is a puzzle game. This page is about its iPhone and iPad version, and the seller named on its App Store page is responsible for it. It says what the game keeps, where it keeps it, and what leaves your device. The short answer is: nothing leaves it unless you send it yourself.
+Glimmerdeep is a puzzle game. This page is about its iPhone and iPad version, and the seller named on its App Store page is responsible for it. It says what the game keeps, where it keeps it, and what leaves your device. The short answer is: your progress never leaves it unless you send it yourself.
 
 ## What the game keeps
 
@@ -19,6 +19,10 @@ Your progress is deleted when you delete the game, or when you choose Reset prog
 ## Purchases
 
 The Full Expedition and Glimmer jars are sold through the App Store. Apple takes the payment and handles your payment details under Apple's own privacy policy (https://www.apple.com/legal/privacy/). The game only learns which purchases you own; it never sees your card or account details.
+
+## Updates
+
+Versions released after 2 January 2027 need to be kept up to date: an old one has to be updated before you can play on. So when you open the game, at most once an hour, it asks the App Store for the newest version. The request names the game and nothing about you or your device. As with any request on the internet, Apple sees your IP address, which it handles under its own privacy policy. None of it comes to us. You can still play without an internet connection.
 
 ## Things you choose to share
 

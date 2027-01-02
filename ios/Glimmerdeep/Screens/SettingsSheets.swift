@@ -151,7 +151,7 @@ struct AboutSheet: View {
     PaperSheet(kicker: "Glimmerdeep", title: "About") {
       VStack(alignment: .leading, spacing: 8) {
         words(game.version.label, .bold)
-        words("Glimmerdeep collects nothing and sends nothing. Your progress stays on this device, and purchases go through the App Store.")
+        words("Glimmerdeep collects nothing. Your progress stays on this device, and purchases and updates go through the App Store.")
         if let privacy = Self.privacy {
           Link(destination: privacy) { Text("Privacy policy").font(look.sans(15, grows: true)).underline().frame(minHeight: 44) }.foregroundColor(.ink)
         }

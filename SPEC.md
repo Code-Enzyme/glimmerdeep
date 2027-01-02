@@ -14,7 +14,8 @@ Working rules (test first, which checks to run, how the app is built) live in `C
 that shape the code:
 
 - Source files are ES modules, plain JavaScript, no frameworks, no network requests, no external fonts
-  or images. Everything is drawn and synthesised in code.
+  or images. Everything is drawn and synthesised in code. Only the apps around them ask anything of the
+  network: purchases (section 14) and required updates (section 35).
 - `src/engine.js` and `src/solver.js` are pure: no DOM, no `window`, no timers, no randomness.
 - The only runtime dependencies are the Capacitor app shell and its App and Haptics plugins, and only
   `src/ui/native.js` imports them. In a browser every call there falls back or does nothing, so the
@@ -1250,8 +1251,8 @@ feedback.
 - **About:** under Play, beside What's new, an **About** button (aria-label "About Glimmerdeep") opens the
   About sheet: the kicker "Glimmerdeep", the title "About", the version, the privacy line, the tester
   notes and **Done**. The version reads "Version 1.0, build 12" in the app (from the app shell) and "Web
-  build" in a browser. The privacy line: "Glimmerdeep collects nothing and sends nothing. Your progress
-  stays on this phone, and purchases go through Google Play."
+  build" in a browser. The privacy line: "Glimmerdeep collects nothing. Your progress
+  stays on this phone, and purchases and updates go through Google Play."
 - **Tester notes:** for each chapter, Night Garden and Daily Glimmer cavern played (not the Workshop's or a
   shared one), the game counts on the phone: **visits** (times it was opened), **solves** (times it was
   lit), **undos**, **restarts**, **hints** (each press of Hint that shows a hint) and **seconds** on its
@@ -1307,3 +1308,29 @@ A player should never have to look for the next thing to do.
 - **What's new** gains "Continue from the map".
 - **The Play listing** (section 33): each screenshot carries one short caption above the game, under 20 percent
   of the image as Google asks, with none of the words Play refuses.
+
+## 35. Required updates (decided 2 Jan 2027)
+
+A player on an old version has to update before playing on. No version that left the stores before this section
+can be made to; every later one can.
+
+- **When:** each time the app comes to the front, it asks its store for a newer version, at most once an hour,
+  so nobody loses their place by coming back from a purchase. While an update is needed it asks every time, and
+  the game opens again if the newer version is withdrawn.
+- **Who is let in:** anyone the store gives no clear answer about, such as a player who is offline, since they
+  could not update. The game still plays without a connection. A debug build never asks.
+- **Android:** once Google Play has a newer version for the phone, Google Play's own full-screen update opens by
+  itself, and again when one was left half-way. Behind it is the **update screen**, in the phone's own views
+  over the game: "Update to keep playing", "There is a newer Glimmerdeep, and this version has stopped working.
+  The update is free, and your progress and purchases stay as they are." and **Update now**, which opens Google
+  Play's update, or the game's page there when that can't open. Back leaves the app.
+- **iPhone and iPad:** the app asks the App Store for the newest version by the app's id. It needs the update
+  when that version is newer, has been out for 24 hours (a release takes up to a day to reach every country) and
+  runs on the device's iOS. The same screen then takes the game's place, and **Update now** opens the game's
+  page in the App Store.
+- **What leaves the phone:** on Android, Google's update library gives Google Play the device's details and the
+  app's version. On iPhone, Apple gets the app's id and, as from any request, the IP address. Code Enzyme gets
+  nothing. So the privacy line (section 33) says "collects nothing" and that updates go through the store, and
+  no longer "sends nothing"; the privacy policies say the rest.
+- The rules are in `RequiredUpdate.java` (`android/app`) and `RequiredUpdate.swift` (`ios/GlimmerKit`), with a
+  stand-in for the store in their tests. The web game has none of this.
