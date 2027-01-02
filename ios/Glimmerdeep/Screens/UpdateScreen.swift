@@ -9,7 +9,7 @@ struct UpdateGate: ViewModifier {
   @State private var page: URL?
 
   func body(content: Content) -> some View {
-    Group {
+    ZStack {
       if let page { UpdateScreen(page: page) } else { content }
     }
     .task(id: phase) {

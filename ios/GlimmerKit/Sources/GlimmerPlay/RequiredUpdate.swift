@@ -8,6 +8,7 @@ public struct StoreRelease: Equatable, Sendable {
   public let version: String
   public let released: Date
   public let minimumSystem: String
+  /// Without a country, so it opens the person's own App Store.
   public let page: URL
 
   /// Reads Apple's lookup reply. Nil when it doesn't say all of this, as before the app's first release.
@@ -17,15 +18,17 @@ public struct StoreRelease: Equatable, Sendable {
       let version: String
       let currentVersionReleaseDate: Date
       let minimumOsVersion: String
-      let trackViewUrl: URL
+      let trackId: Int
     }
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
-    guard let found = try? decoder.decode(Reply.self, from: reply).results.first else { return nil }
+    guard let found = try? decoder.decode(Reply.self, from: reply).results.first,
+      let page = URL(string: "https://apps.apple.com/app/id\(found.trackId)")
+    else { return nil }
     version = found.version
     released = found.currentVersionReleaseDate
     minimumSystem = found.minimumOsVersion
-    page = found.trackViewUrl
+    self.page = page
   }
 
   /// Asks the App Store. Nil without a clear answer, such as offline.

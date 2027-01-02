@@ -12,7 +12,8 @@ private func reply(version: String = "1.1", released: String = "2027-01-10T08:00
     """.utf8)
 }
 
-private let page = URL(string: "https://apps.apple.com/us/app/an-app/id1?uo=4")
+/// Without the reply's "us", so the button opens the person's own App Store.
+private let page = URL(string: "https://apps.apple.com/app/id1")
 private let release = ISO8601DateFormatter().date(from: "2027-01-10T08:00:00Z")!
 private let hour: TimeInterval = 60 * 60
 
